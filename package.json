@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "db:check": "node db/build.js"
   }
 }

@@ -9,3 +9,6 @@ coverage/
 *.key
 .vscode/
 .idea/
+
+*.sqlite
+*.sqlite-*

@@ -40,6 +40,7 @@ npm start
 | `public/food.js`                | 菜品校验、推荐和群体匹配，浏览器与服务端共用 |
 | `public/group.js`               | 邀请、加入和方案同步                         |
 | `server.js`、`server/rooms.js`  | HTTP 入口与饭局生命周期                      |
+| `db/`                          | [公共食库 SQLite 原型](docs/database.md)，可选 Node 24+ |
 | `tests/`                        | Node 内置测试，覆盖数据、算法和接口          |
 
 提交前运行 `npm test` 与 `git diff --check`。图标来自 Lucide，许可见 [Lucide-LICENSE](Lucide-LICENSE)。
