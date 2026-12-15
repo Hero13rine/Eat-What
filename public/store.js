@@ -1,6 +1,7 @@
 import { usual } from './places.js'
 import { additions, guide, catalog } from './catalog.js'
 import { samples } from './legacy.js'
+import { dish } from './food.js'
 
 const storageKey = 'eat-what:v4'
 const legacyKey = 'chishane-v1'
@@ -33,11 +34,57 @@ export function upgrade(data) {
   return { ...data, preferred: data.preferred ?? [...usual], menu: [...data.menu, ...structuredClone(fresh)] }
 }
 
-export function load() {
-  const current = localStorage.getItem(storageKey)
-  if (current) return JSON.parse(current)
-  const old = localStorage.getItem('eat-what:v2')
-  return old ? upgrade(JSON.parse(old)) : migrate(JSON.parse(localStorage.getItem(legacyKey)))
+function read(storage, snapshot) {
+  if (snapshot !== null) return JSON.parse(snapshot)
+  const old = storage.getItem('eat-what:v2')
+  return old !== null ? upgrade(JSON.parse(old)) : migrate(JSON.parse(storage.getItem(legacyKey)))
 }
 
-export const save = (data) => localStorage.setItem(storageKey, JSON.stringify(data))
+function verify(data) {
+  if (
+    typeof data.campus !== 'string' ||
+    ![data.menu, data.likes, data.history, data.preferred].every(Array.isArray) ||
+    new Set(data.menu.map((d) => d.id)).size !== data.menu.length
+  )
+    throw Error('本地数据格式异常')
+  for (const item of data.menu) dish(item)
+  for (const record of data.history) {
+    if (!Number.isFinite(record.time) || typeof record.id !== 'string') throw Error('记录格式异常')
+    dish(record.d)
+  }
+}
+
+// 先一次性写入新快照，写入成功才更新页面使用的对象。保留旧键以便回退。
+export function openProfile(getStorage = () => localStorage) {
+  let storage, snapshot, data
+  try {
+    storage = getStorage()
+    snapshot = storage.getItem(storageKey)
+    data = read(storage, snapshot)
+    verify(data)
+  } catch {
+    const warning = '无法读取本机数据，暂时只展示内置食库。请检查浏览器存储，原数据未改动。'
+    return {
+      data: migrate(null),
+      warning,
+      save() {
+        throw Error(warning)
+      },
+    }
+  }
+
+  function save(changes) {
+    const next = JSON.stringify({ ...data, ...changes })
+    if (storage.getItem(storageKey) !== snapshot)
+      throw Error('其他页面已更改食库或记录。本次修改未保存，请刷新后重试。')
+    try {
+      storage.setItem(storageKey, next)
+    } catch {
+      throw Error('保存失败，请检查浏览器存储空间和权限。上次保存的数据保持原样。')
+    }
+    snapshot = next
+    Object.assign(data, changes)
+  }
+
+  return { data, save }
+}

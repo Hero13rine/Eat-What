@@ -24,7 +24,7 @@ import { locationDialog } from './map.js'
 import { editPrice, provenance } from './reference.js'
 import { card, hero } from './cards.js'
 import { followKeyboard, pop, reveal, swipe } from './motion.js'
-import { load, save as persist } from './store.js'
+import { openProfile } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
   home: ['House', '今天吃啥'],
@@ -32,8 +32,8 @@ const pages = {
   menu: ['BookOpen', '食库'],
   history: ['History', '干饭记录'],
 }
-const data = load()
-const save = () => persist(data)
+const { data, save, warning } = openProfile()
+if (warning) $('#storage-warning').textContent = warning
 let page,
   filter = {},
   selected,
@@ -336,18 +336,16 @@ document.addEventListener('submit', async (ev) => {
     }
     if (f.id === 'campus') {
       if (!x.campus.trim()) return toast('请输入地点名称')
-      data.campus = x.campus.trim()
-      data.preferred = fd.getAll('preferred')
+      save({ campus: x.campus.trim(), preferred: fd.getAll('preferred') })
       selected = null
-      save()
       modal.close()
       if (page === 'group') return renderPlace()
     }
     if (f.id === 'reference') {
       const item = data.menu.find((d) => d.id === f.dataset.id)
-      item.price = dish({ ...item, price: x.price ? Number(x.price) : null }).price
-      save()
-      toast(item.price === null ? '已清空参考价' : '参考价已更新')
+      const updated = dish({ ...item, price: x.price ? Number(x.price) : null })
+      save({ menu: data.menu.map((d) => (d === item ? updated : d)) })
+      toast(updated.price === null ? '已清空参考价' : '参考价已更新')
     }
     if (f.id === 'dish') {
       const old = data.menu.find((d) => d.id === f.dataset.id)
@@ -358,13 +356,11 @@ document.addEventListener('submit', async (ev) => {
         id: old?.id || uid(),
         pic: old && old.name === x.name.trim() ? old.pic : -1,
       })
-      if (old) Object.assign(old, d)
-      else data.menu.unshift(d)
+      save({ menu: old ? data.menu.map((item) => (item === old ? d : item)) : [d, ...data.menu] })
       selected = d.id
       filter = {}
       term = ''
       onlyLikes = false
-      save()
       toast('已保存')
     }
     if (f.id === 'member') return await join(x)
@@ -450,8 +446,7 @@ document.addEventListener('click', async (ev) => {
         reveal($('.grid'))
         return
       case 'like': {
-        data.likes = liked(id) ? data.likes.filter((v) => v !== id) : [...data.likes, id]
-        save()
+        save({ likes: liked(id) ? data.likes.filter((v) => v !== id) : [...data.likes, id] })
         toast(liked(id) ? '已收藏到食库' : '已取消收藏')
         if ((page === 'menu' && !onlyLikes) || (page === 'home' && !filter.liked)) {
           b.setAttribute('aria-pressed', liked(id))
@@ -470,9 +465,9 @@ document.addEventListener('click', async (ev) => {
         paid.required = !!$('#remember')?.checked
         if (!paid.reportValidity()) return
         const d = { ...modal.pending, price: paid.value ? paid.valueAsNumber : null }
-        if (paid.required) modal.pending.price = d.price
-        data.history.unshift({ id: uid(), d, time: Date.now() })
-        save()
+        const changes = { history: [{ id: uid(), d, time: Date.now() }, ...data.history] }
+        if (paid.required) changes.menu = data.menu.map((item) => (item === modal.pending ? d : item))
+        save(changes)
         modal.close()
         selected = null
         toast('已记下这顿饭')
@@ -481,8 +476,7 @@ document.addEventListener('click', async (ev) => {
       }
       case 'undo':
         if (!confirm('撤销这条干饭记录？')) return
-        data.history = data.history.filter((x) => x.id !== id)
-        save()
+        save({ history: data.history.filter((x) => x.id !== id) })
         break
       case 'go':
         location.hash = 'home'
@@ -553,10 +547,9 @@ document.addEventListener('click', async (ev) => {
             if (!fresh.length) return alert('这些菜品都已存在')
             if (!confirm('添加 ' + fresh.length + ' 道新菜？同餐厅、位置和菜名相同的条目会跳过。'))
               return
-            data.menu.unshift(...fresh)
+            save({ menu: [...fresh, ...data.menu] })
             term = ''
             onlyLikes = false
-            save()
             modal.close()
             render()
           } catch {
@@ -569,19 +562,20 @@ document.addEventListener('click', async (ev) => {
         return
       }
       case 'removeCatalog':
-      case 'delete':
+      case 'delete': {
         if (!confirm(a === 'delete' ? '删除这道菜？' : '移除全部内置菜品？')) return
-        data.menu = data.menu.filter((d) => (a === 'delete' ? d.id !== id : !isBuiltin(d)))
-        data.likes = data.likes.filter((k) => data.menu.some((d) => d.id === k))
+        const menu = data.menu.filter((d) => (a === 'delete' ? d.id !== id : !isBuiltin(d)))
+        save({ menu, likes: data.likes.filter((k) => menu.some((d) => d.id === k)) })
         filter = {}
-        save()
         modal.close()
         break
-      case 'restore':
-        data.menu.push(...structuredClone(catalog.filter((s) => !data.menu.some((d) => d.id === s.id))))
-        save()
+      }
+      case 'restore': {
+        const missing = catalog.filter((s) => !data.menu.some((d) => d.id === s.id))
+        save({ menu: [...data.menu, ...structuredClone(missing)] })
         modal.close()
         break
+      }
       case 'close':
         modal.close()
         return

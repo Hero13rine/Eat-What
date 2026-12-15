@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { openProfile } from '../public/store.js'
+import { guide } from '../public/catalog.js'
+
+function memory() {
+  const values = new Map()
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  }
+}
+
+test('迁移只在首次保存后写入新键，旧菜单、收藏和带价格的历史快照均保留', () => {
+  const storage = memory()
+  const item = { ...guide[0], price: 15.35 }
+  const record = { id: 'log-1', d: item, time: 12345 }
+  const old = JSON.stringify({ menu: [item], campus: '校区', likes: [item.id], history: [record] })
+  storage.setItem('eat-what:v2', old)
+  const { data, save } = openProfile(() => storage)
+  assert.equal(storage.getItem('eat-what:v4'), null)
+  assert.equal(data.menu.length, 21)
+  assert.equal(data.menu[0].price, 15.35)
+  save({ menu: [{ ...item, price: 8.5 }] })
+  assert.equal(storage.getItem('eat-what:v2'), old)
+  const current = openProfile(() => storage).data
+  assert.equal(current.menu[0].price, 8.5)
+  assert.deepEqual(current.history, [record])
+  assert.deepEqual(current.likes, [item.id])
+})
+
+test('两个标签页依次写入时，过时快照不能覆盖先保存的数据', () => {
+  const storage = memory()
+  const a = openProfile(() => storage)
+  const b = openProfile(() => storage)
+  a.save({ likes: [a.data.menu[0].id] })
+  assert.throws(() => b.save({ menu: [] }), /刷新/)
+  assert.deepEqual(openProfile(() => storage).data, a.data)
+  assert.equal(b.data.menu.length, 39)
+})
+
+test('超出额度后页面状态不变，重试只写入一次', () => {
+  const storage = memory()
+  const { data, save } = openProfile(() => storage)
+  const original = storage.setItem
+  storage.setItem = () => {
+    throw Error('QuotaExceededError')
+  }
+  const next = { menu: [], likes: [], history: [] }
+  assert.throws(() => save(next), /保存失败/)
+  assert.equal(data.menu.length, 39)
+  storage.setItem = original
+  save(next)
+  assert.equal(openProfile(() => storage).data.menu.length, 0)
+})
+
+test('无法读取或记录损坏时展示只读食库，不覆盖原始数据', () => {
+  const blocked = openProfile(() => {
+    throw Error('SecurityError')
+  })
+  assert.equal(blocked.data.menu.length, 39)
+  assert.throws(() => blocked.save({ menu: [] }), /无法读取/)
+  const storage = memory()
+  for (const raw of ['{', '{}', '', '{"menu":null}']) {
+    storage.setItem('eat-what:v4', raw)
+    const profile = openProfile(() => storage)
+    assert.ok(profile.warning)
+    assert.throws(() => profile.save({ menu: [] }))
+    assert.equal(storage.getItem('eat-what:v4'), raw)
+  }
+})

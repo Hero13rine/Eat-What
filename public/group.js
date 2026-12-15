@@ -17,6 +17,20 @@ import {
 } from './ui.js'
 import { traits, match, rank } from './food.js'
 let room, poll
+
+// 本地存储不可用时仍能参与当前饭局。临时凭证只留在当前页面生命周期内。
+const temporary = new Map()
+function roomStorage(key, value) {
+  if (value !== undefined) temporary.set(key, value)
+  try {
+    if (value === null) localStorage.removeItem(key)
+    else if (value !== undefined) localStorage.setItem(key, value)
+    else if (!temporary.has(key)) return localStorage.getItem(key)
+  } catch {
+    // 浏览器可能禁用存储或超出额度。
+  }
+  return temporary.get(key)
+}
 async function api(id = '', body) {
   const res = await fetch(
     'api/rooms' + (id ? '/' + id : ''),
@@ -29,7 +43,7 @@ async function api(id = '', body) {
   return payload
 }
 function groupPage() {
-  const recent = localStorage.getItem('eat:lastRoom')
+  const recent = roomStorage('eat:lastRoom')
   main.innerHTML =
     heading('饭搭子') +
     '<div class="empty"><img src="logo.svg" width="88" alt=""><h2>一起去吃，各点各的</h2><p>分享链接，大家填好预算和口味，就能匹配共同的餐厅和各自的菜。</p><p>饭局共享含参考价的菜单、昵称和偏好。同分同价时优先发起人常去的餐厅。有效期 2 小时，最多 20 人。</p><div class="inline">' +
@@ -48,14 +62,14 @@ async function loadRoom(id) {
     room = r
 
     network = net.ips
-    localStorage.setItem('eat:lastRoom', id)
-    member = JSON.parse(localStorage.getItem('eat:member:' + id) || 'null') || { token: uid() }
+    roomStorage('eat:lastRoom', id)
+    member = JSON.parse(roomStorage('eat:member:' + id) || 'null') || { token: uid() }
     main.innerHTML =
       heading('一起吃饭', btn('invite', '邀请饭搭子', 'Share2', 'primary')) +
       '<div class="columns"><section class="panel"><h2>我的偏好</h2><form id="member"><label>昵称<input required name="name" maxlength="12" value="' +
       e(member.name || '') +
       '" placeholder="大家怎么称呼你"></label><label>预算上限（元）<input name="max" type="number" placeholder="不限 · 含未标价菜品" min="0.01" step=".01" max="999" value="' +
-      (member.max ?? '') +
+      e(member.max ?? '') +
       '"></label><label>最想吃<select name="tag"><option value="">都可以</option>' +
       options(traits, member.tag) +
       '</select></label><label class="line"><input name="mild" type="checkbox" ' +
@@ -83,7 +97,7 @@ async function loadRoom(id) {
 function roomError(err) {
   clearInterval(poll)
   modal.close()
-  if (err.message.includes('过期')) localStorage.removeItem('eat:lastRoom')
+  if (err.message.includes('过期')) roomStorage('eat:lastRoom', null)
   main.innerHTML = empty(e(err.message), btn('back', '返回饭搭子', 'ArrowLeft'))
 }
 function plans() {
@@ -145,7 +159,7 @@ async function participate(x) {
   if (updated.id !== room?.id) return
   if (updated.version >= room.version) room = updated
   member = x.leave ? { token: x.token } : x
-  localStorage.setItem('eat:member:' + room.id, JSON.stringify(member))
+  roomStorage('eat:member:' + room.id, JSON.stringify(member))
 
   plans()
 }
@@ -205,7 +219,7 @@ async function roomAction(a, b, menu, preferred) {
       location.hash = 'group'
       return
     case 'resume':
-      location.hash = 'group/' + localStorage.getItem('eat:lastRoom')
+      location.hash = 'group/' + roomStorage('eat:lastRoom')
       return
   }
 }
