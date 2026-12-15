@@ -24,7 +24,7 @@ export function dish(input) {
   return { id, name: name.trim(), price, hall: hall.trim(), stall: stall.trim(), tags, pic }
 }
 
-function withinBudget(d, max) {
+export function withinBudget(d, max) {
   return max == null || (d.price != null && d.price <= max)
 }
 

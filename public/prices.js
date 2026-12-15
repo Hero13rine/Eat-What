@@ -1,0 +1,49 @@
+import { amount, withinBudget } from './food.js'
+
+export function readFilter(current, { max, hall, liked, mild }) {
+  const budget = max === '' || max == null ? null : Number(max)
+  if (!amount(budget)) throw Error('预算需在 0.01 至 999 元之间，最多两位小数')
+  return {
+    hall,
+    liked: !!liked,
+    mild: !!mild,
+    tag: mild && current.tag === '香辣' ? '' : current.tag,
+    query: current.query,
+    max: budget,
+  }
+}
+
+// 输入已满足其他条件的列表。显示预算结果时复用推荐引擎的判断。
+export function budgetStats(items, max) {
+  const unknown = items.filter((d) => d.price === null).length
+  const eligible = items.filter((d) => withinBudget(d, max)).length
+  const over = max == null ? 0 : items.length - unknown - eligible
+  return { unknown, eligible, over }
+}
+
+export function budgetPreview(criteria, pools) {
+  const items = pools({ ...criteria, max: null })
+  const counts = budgetStats(items, criteria.max)
+  return { items, counts, needsPrices: !counts.eligible && counts.unknown > 0 }
+}
+
+// 空白行不修改。发现无效价格或条目变化时整批中止。
+export function fillPrices(menu, entries) {
+  const prices = new Map()
+  for (const [id, raw] of entries) {
+    if (raw === '') continue
+    const price = Number(raw)
+    if (typeof raw !== 'string' || !amount(price) || prices.has(id))
+      throw Error('请检查价格，每道菜只能填一次，最多两位小数')
+    prices.set(id, price)
+  }
+  if (!prices.size) throw Error('先填一个价格吧')
+  let count = 0
+  const updated = menu.map((d) => {
+    if (!prices.has(d.id) || d.price !== null) return d
+    count++
+    return { ...d, price: prices.get(d.id) }
+  })
+  if (count !== prices.size) throw Error('菜单已变化，请重新打开补价页面')
+  return { menu: updated, count }
+}

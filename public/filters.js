@@ -1,0 +1,109 @@
+import { $, btn, dialog, e, icon, options, photo, primary, toast } from './ui.js'
+import { budgetPreview, readFilter } from './prices.js'
+
+function preview(items, max, { unknown, eligible, over }) {
+  if (!items.length) return '没有符合其他条件的菜，试试换个地点或口味'
+  if (max == null) return `共 ${eligible} 项` + (unknown ? `，其中 ${unknown} 项待补价` : '，均有参考价')
+  if (!eligible && unknown === items.length) return `${unknown} 项都没标价，先补价格或选择「不限」`
+  const parts = [`${eligible} 项预算内`]
+  if (unknown) parts.push(`${unknown} 项缺价`)
+  if (over) parts.push(`${over} 项超预算`)
+  return parts.join(' · ')
+}
+
+export function showFilter(filter, halls, pools) {
+  const presets = ['', '10', '15', '20']
+    .map((v) => btn('budget', v ? '¥' + v : '不限', null, '', v))
+    .join('')
+  dialog(
+    '筛选菜品',
+    `<form id="filter">
+      <label>就餐地点
+        <select name="hall"><option value="">全部地点</option>${options(halls, filter.hall)}</select>
+      </label>
+      <label>预算上限（元）
+        <input name="max" type="number" inputmode="decimal" min="0.01" max="999" step="0.01"
+          placeholder="不限 · 有预算时只选已标价的菜" value="${filter.max || ''}">
+      </label>
+      <div class="budget-options" role="group" aria-label="快捷预算">${presets}</div>
+      <label class="line">
+        <input type="checkbox" name="mild" ${filter.mild ? 'checked' : ''}>避开标有「香辣」的菜
+      </label>
+      <label class="line">
+        <input type="checkbox" name="liked" ${filter.liked ? 'checked' : ''}>只看我的收藏
+      </label>
+      <output id="filter-stats"></output>
+      <div class="actions">${btn('reset', '重置', 'RotateCw')}${primary('查看结果')}</div>
+    </form>`,
+  )
+  const form = $('#filter')
+  const input = form.elements.max
+  const stats = $('#filter-stats')
+  const submit = $('#filter .primary')
+  function update() {
+    for (const b of form.querySelectorAll('[data-a=budget]')) {
+      b.setAttribute('aria-pressed', b.dataset.id === input.value)
+    }
+    if (!input.validity.valid) {
+      stats.textContent = '请填 0.01 至 999 元，最多两位小数'
+      return
+    }
+    const criteria = readFilter(filter, Object.fromEntries(new FormData(form)))
+    const { items, counts, needsPrices } = budgetPreview(criteria, pools)
+    const reset = criteria.mild && filter.tag === '香辣' ? '将取消「香辣」 · ' : ''
+    submit.textContent = needsPrices ? '先补价格' : '查看结果'
+    stats.textContent = reset + preview(items, criteria.max, counts)
+  }
+  form.oninput = update
+  form.onclick = (ev) => {
+    const button = ev.target.closest('[data-a=budget]')
+    if (!button) return
+    ev.stopPropagation()
+    input.value = button.dataset.id
+    update()
+  }
+  update()
+}
+
+function priceRow(d) {
+  return `<label class="price-row">
+    ${photo(d, true)}
+    <span class="info">
+      <strong>${e(d.name)}</strong>
+      <span class="muted">${e(d.hall)} · ${e(d.stall)}</span>
+    </span>
+    <span class="price-field"><span>¥</span>
+      <input name="${e(d.id)}" inputmode="decimal" type="number" min="0.01" max="999" step="0.01"
+        aria-label="${e(d.hall)}${e(d.name)}参考价" placeholder="待补">
+    </span>
+  </label>`
+}
+
+export function priceSheet(items, max) {
+  const missing = items.filter((d) => d.price === null)
+  if (!missing.length) return toast('当前没有需要补价的菜')
+  dialog(
+    '补参考价',
+    `<form id="prices">
+      <small>只填知道的，留空就跳过。新价格会用于预算、导出菜单和新饭局。</small>
+      <div class="price-list">${missing.map(priceRow).join('')}</div>
+      <div class="price-feedback" role="status">${icon('Wallet')}<span></span></div>
+      <button class="primary" disabled>保存到食库</button>
+    </form>`,
+    'price-sheet',
+  )
+  const form = $('#prices')
+  const status = $('.price-feedback span')
+  const submit = $('#prices .primary')
+  function update() {
+    const inputs = [...form.querySelectorAll('input')]
+    const filled = inputs.filter((input) => input.value && input.validity.valid)
+    const within = filled.filter((input) => input.valueAsNumber <= max).length
+    const count = filled.length
+    const budget = max == null ? '' : ` · ${within} 项在 ¥${max} 以内`
+    status.textContent = count ? `已填 ${count} 项${budget}` : `当前有 ${missing.length} 项待补价`
+    submit.disabled = !count
+  }
+  form.oninput = update
+  update()
+}

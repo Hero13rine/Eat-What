@@ -24,6 +24,8 @@ import { locationDialog } from './map.js'
 import { editPrice, provenance } from './reference.js'
 import { card, hero } from './cards.js'
 import { followKeyboard, pop, reveal, swipe } from './motion.js'
+import { budgetPreview, fillPrices, readFilter } from './prices.js'
+import { showFilter, priceSheet } from './filters.js'
 import { openProfile } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
@@ -123,8 +125,11 @@ function noMatches() {
     const options = pools({ ...filter, max: null })
     const unknown = options.filter((d) => d.price === null).length
     if (options.length) {
-      const message = unknown ? `${unknown} 项未标价，已按预算排除` : '符合其他条件的菜都超预算了'
-      return empty(message, btn('removeFilter', '只取消预算', 'X', 'soft', 'max'))
+      const message = unknown ? '暂时没有预算内的菜' : '符合其他条件的菜都超预算了'
+      const fill = unknown ? btn('batchPrice', '补参考价', 'Pencil', 'primary') : ''
+      const remove = btn('removeFilter', '只取消预算', 'X', 'soft', 'max')
+      const tip = unknown ? `<p>${unknown} 项未标价，已按预算排除</p>` : ''
+      return empty(message, tip + `<div class="inline">${remove}${fill}</div>`)
     }
   }
   return empty('没有符合条件的菜品', btn('reset', '清空筛选', 'RefreshCw'))
@@ -174,29 +179,13 @@ function cycle(direction) {
 
 const notice = () =>
   '<footer>校方指南与校园分享 · 图片为示意 · 供应和价格以现场为准</footer>'
-function showFilter() {
-  dialog(
-    '筛选菜品',
-    `<form id="filter">
-<label>就餐地点<select name="hall">
-<option value="">全部地点</option>${options(halls(), filter.hall)}</select>
-</label>
-<label>预算上限（元）<input name="max" type="number" inputmode="decimal" min="0.01" max="999" step=".01" placeholder="不限 · 设预算后只选已标价的菜" value="${filter.max || ''}">
-</label>
-<label class="line">
-<input type="checkbox" name="mild" ${filter.mild ? 'checked' : ''}>避开标有「香辣」的菜</label>
-<label class="line">
-<input type="checkbox" name="liked" ${filter.liked ? 'checked' : ''}>只看我的收藏</label>
-<div class="actions">${btn('reset', '重置', 'RotateCw')}${primary('查看结果')}</div>
-</form>`,
-  )
-}
 function library() {
   main.innerHTML =
     heading('我的食库', btn('add', '添加菜品', 'Plus', 'primary')) +
     '<section class="tools">' +
     searchBox(term) +
     btn('favorites', '我的收藏', 'Heart', onlyLikes ? 'active' : 'soft') +
+    btn('batchPrice', '补价格', 'Coins') +
     btn('manage', '管理', 'Settings2') +
     '</section><div id="results"></div>' +
     notice()
@@ -206,14 +195,22 @@ function library() {
   })
   results()
 }
-function results() {
-  const items = rank(
+function libraryItems() {
+  return rank(
     data.menu,
     { query: term, liked: onlyLikes, preferred: data.preferred },
     [],
     onlyLikes ? data.likes : [],
   )
+}
+
+function results() {
+  const items = libraryItems()
   updateCount(items.length)
+  const missing = items.filter((d) => d.price === null).length
+  const priceButton = $('.tools [data-a=batchPrice]')
+  priceButton.disabled = !missing
+  priceButton.ariaLabel = missing ? '给 ' + missing + ' 项补价格' : '当前没有需要补价的菜'
   $('#results').innerHTML = items.length
     ? `<div class="menu-list">${items.map((d) => card(d, liked(d.id), true)).join('')}</div>`
     : empty('没有找到菜品', btn('clearSearch', '查看全部', 'BookOpen'))
@@ -306,7 +303,8 @@ function route() {
   page = Object.hasOwn(pages, k) ? k : 'home'
 
   render()
-  reveal(main)
+  // 标题提示切页，快速搜索时可直接操作下方列表。
+  reveal($('main h1'))
   window.scrollTo(0, 0)
   if (k === 'map') {
     window.history.replaceState(null, '', '#home')
@@ -329,10 +327,15 @@ document.addEventListener('submit', async (ev) => {
     x = Object.fromEntries(fd)
   try {
     if (f.id === 'filter') {
-      filter = { ...x, max: x.max ? Number(x.max) : null, tag: filter.tag, query: filter.query }
-      if (filter.mild && filter.tag === '香辣') filter.tag = ''
+      filter = readFilter(filter, x)
       offset = 0
       selected = null
+      const { items, needsPrices } = budgetPreview(filter, pools)
+      if (needsPrices) {
+        modal.close()
+        home()
+        return priceSheet(items, filter.max)
+      }
     }
     if (f.id === 'campus') {
       if (!x.campus.trim()) return toast('请输入地点名称')
@@ -340,6 +343,11 @@ document.addEventListener('submit', async (ev) => {
       selected = null
       modal.close()
       if (page === 'group') return renderPlace()
+    }
+    if (f.id === 'prices') {
+      const { menu, count } = fillPrices(data.menu, fd)
+      save({ menu })
+      toast(`已补 ${count} 项参考价`)
     }
     if (f.id === 'reference') {
       const item = data.menu.find((d) => d.id === f.dataset.id)
@@ -390,6 +398,9 @@ document.addEventListener('click', async (ev) => {
           return
         }
         break
+      case 'batchPrice':
+        if (page === 'menu') return priceSheet(libraryItems())
+        return priceSheet(pools({ ...filter, max: null }), filter.max)
       case 'setPrice':
         return editPrice(data.menu.find((d) => d.id === id))
       case 'tag': {
@@ -415,7 +426,7 @@ document.addEventListener('click', async (ev) => {
         } else $('.search-toggle').focus({ preventScroll: true })
         return
       case 'filters':
-        return showFilter()
+        return showFilter(filter, halls(), pools)
       case 'removeFilter':
         delete filter[id]
         offset = 0
