@@ -110,6 +110,11 @@ nav a,
   letter-spacing: -1px;
   gap: 9px;
 }
+.brand img,
+.empty > img,
+.receipt img {
+  aspect-ratio: 58 / 54;
+}
 .brand img {
   width: 47px;
 }
