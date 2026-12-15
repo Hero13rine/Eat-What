@@ -259,3 +259,89 @@ button:disabled {
     font-size: 14px;
   }
 }
+
+.merge-sheet[open],
+#merge {
+  display: flex;
+  flex-direction: column;
+}
+#merge {
+  min-height: 0;
+}
+.changes {
+  max-height: 52dvh;
+  min-height: 90px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.changes section + section {
+  margin-top: 10px;
+}
+.changes h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: #f6f4ef;
+  padding: 9px 11px;
+  font-size: 14px;
+  font-weight: 620;
+  border-radius: 10px;
+}
+.changes [data-kind='replace'] h3 {
+  background: #fff1da;
+}
+.changes h3 small {
+  font-weight: 450;
+  color: #79481b;
+}
+.change-row {
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+  padding: 10px 5px;
+  gap: 12px;
+  cursor: pointer;
+}
+.change-row + .change-row {
+  border-top: 1px solid var(--line);
+}
+.change-row input {
+  flex: none;
+}
+.change-row strong {
+  font-size: 15px;
+}
+.change-row .muted,
+.ambiguous {
+  font-size: 12px;
+}
+.change-value {
+  margin-left: auto;
+  flex: none;
+  max-width: 41%;
+  font-weight: 620;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: right;
+}
+.change-row:has(:checked) .change-value {
+  color: var(--accent);
+}
+.change-row:has(:checked) .change-value > span {
+  text-decoration: line-through;
+}
+.change-value > span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.room-tools {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+}
+.room-tools button {
+  min-height: 44px;
+  color: var(--accent);
+}

@@ -25,6 +25,8 @@ import { followKeyboard, pop, reveal, swipe } from './motion.js'
 import { budgetPreview, correctPayment, fillPrices, readFilter } from './prices.js'
 import { showFilter, priceSheet } from './filters.js'
 import { editPayment, historyPage } from './history.js'
+import { exportMenu, importMenu, manageMenu } from './exchange.js'
+import { menuKey, mergeMenu } from './menu-merge.js'
 import { openProfile } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
@@ -322,6 +324,18 @@ document.addEventListener('submit', async (ev) => {
       modal.close()
       if (page === 'group') return renderPlace()
     }
+    if (f.id === 'merge') {
+      const result = mergeMenu(data.menu, f.changes, fd.getAll('choice').map(Number), uid)
+      save({ menu: result.menu })
+      modal.close()
+      const message = []
+      if (result.added) message.push(`新增 ${result.added} 项`)
+      if (result.priced) message.push(`更新 ${result.priced} 项参考价`)
+      toast(message.join(' · '))
+      if (page === 'group') return
+      term = ''
+      onlyLikes = false
+    }
     if (f.id === 'payment') {
       save({ history: correctPayment(data.history, f.dataset.id, x.paid) })
       toast(x.paid ? '实付金额已更新' : '这顿只记菜品')
@@ -498,70 +512,11 @@ document.addEventListener('click', async (ev) => {
       case 'edit':
         return editor(data.menu.find((d) => d.id === id))
       case 'manage':
-        return dialog(
-          '管理食库',
-          `<p>导出菜单分享给朋友，或在局域网版导入。只包含菜品，不包含个人记录。</p>
-<div class="actions">${btn('export', '导出菜单', 'Share2')}${btn('import', '导入菜单', 'Plus')}</div>
-<input type="file" id="pack" accept=".json" hidden>
-<p>移除内置食库会同时移除修改过的内置菜品。自己添加的菜和历史记录会保留。</p>
-<div class="actions">${btn('removeCatalog', '移除内置', 'Trash2', 'danger')}${btn('restore', '补回内置菜', 'Plus')}</div>`,
-        )
-      case 'export': {
-        const url = URL.createObjectURL(
-          new Blob(
-            [
-              JSON.stringify(
-                data.menu.map(({ name, hall, stall, price, tags }) => ({
-                  name,
-                  hall,
-                  stall,
-                  price,
-                  tags,
-                })),
-                null,
-                2,
-              ),
-            ],
-            { type: 'application/json' },
-          ),
-        )
-        const a = document.createElement('a')
-        a.href = url
-        a.download = 'Eat-What.json'
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 10000)
-        return
-      }
-      case 'import': {
-        const input = $('#pack')
-        input.onchange = async () => {
-          try {
-            const file = input.files[0]
-            if (!file) return
-            if (file.size > 200000) throw Error()
-            const raw = JSON.parse(await file.text())
-            if (!Array.isArray(raw) || !raw.length || raw.length > 300) throw Error()
-            const items = raw.map((x) => dish({ ...x, pic: -1, id: uid() }))
-            const key = (d) => JSON.stringify([d.hall, d.stall, d.name])
-            const seen = new Set(data.menu.map(key))
-            const fresh = items.filter((d) => !seen.has(key(d)) && seen.add(key(d)))
-            if (!fresh.length) return alert('这些菜品都已存在')
-            if (!confirm('添加 ' + fresh.length + ' 道新菜？同餐厅、位置和菜名相同的条目会跳过。'))
-              return
-            save({ menu: [...fresh, ...data.menu] })
-            term = ''
-            onlyLikes = false
-            modal.close()
-            render()
-          } catch {
-            alert('菜单格式有误，请参考导出的 JSON 文件，单次最多 300 道菜。')
-          } finally {
-            input.value = ''
-          }
-        }
-        input.click()
-        return
-      }
+        return manageMenu()
+      case 'export':
+        return exportMenu(data.menu)
+      case 'import':
+        return importMenu(data.menu)
       case 'removeCatalog':
       case 'delete': {
         if (!confirm(a === 'delete' ? '删除这道菜？' : '移除全部内置菜品？')) return
@@ -572,7 +527,9 @@ document.addEventListener('click', async (ev) => {
         break
       }
       case 'restore': {
-        const missing = catalog.filter((s) => !data.menu.some((d) => d.id === s.id))
+        const missing = catalog.filter(
+          (s) => !data.menu.some((d) => d.id === s.id || menuKey(d) === menuKey(s)),
+        )
         save({ menu: [...data.menu, ...structuredClone(missing)] })
         modal.close()
         break

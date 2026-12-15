@@ -15,6 +15,7 @@ import {
   price,
   confirmLog,
 } from './ui.js'
+import { compareDialog } from './exchange.js'
 import { traits, match, rank } from './food.js'
 let room, poll
 
@@ -74,7 +75,9 @@ async function loadRoom(id) {
       options(traits, member.tag) +
       '</select></label><label class="line"><input name="mild" type="checkbox" ' +
       (member.mild ? 'checked' : '') +
-      '>避开标记为香辣的菜</label><div id="memberActions"></div></form></section><section class="panel" id="plans"></section></div><footer>按预算和辣味筛选，再按口味匹配人数、总价排序 · 使用创建时的菜单快照' +
+      '>避开标记为香辣的菜</label><div id="memberActions"></div></form></section><section class="panel" id="plans"></section></div>' +
+      '<div class="room-tools">' + btn('roomMenu', '从饭局补充食库', 'BookOpen', 'plain') + '</div>' +
+      '<footer>按预算和辣味筛选，再按口味匹配人数、总价排序 · 使用创建时的菜单快照' +
       '</footer>'
     plans()
     poll = setInterval(async () => {
@@ -189,6 +192,8 @@ async function roomAction(a, b, menu, preferred) {
       location.hash = 'group/' + r.id
       return
     }
+    case 'roomMenu':
+      return compareDialog(menu, room.menu, true)
     case 'invite':
       return invite()
     case 'copy': {
