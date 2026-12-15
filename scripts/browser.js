@@ -156,10 +156,11 @@ async function openPage(send, base, width, height, { hash = '', init } = {}) {
     }
   }
 
+  const close = () => send('Target.disposeBrowserContext', { browserContextId })
   const navigation = await cmd('Page.navigate', { url: base + hash })
   assert.ok(!navigation.errorText)
   await visible('main h1')
-  return { evaluate, until, visible, text, fill, touch, tap }
+  return { evaluate, until, visible, text, fill, touch, tap, close }
 }
 
 export async function withBrowser(run) {

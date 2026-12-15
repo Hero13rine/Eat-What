@@ -2,6 +2,23 @@ import assert from 'node:assert/strict'
 import { catalog } from '../public/catalog.js'
 import { withBrowser } from './browser.js'
 
+async function visibleMap(page) {
+  await page.visible('.map-dialog[open]')
+  const fits = await page.evaluate(() => {
+    const dialog = document.querySelector('.map-dialog')
+    const frame = document.querySelector('.map-viewport').getBoundingClientRect()
+    const labels = [...document.querySelectorAll('.map-tag')]
+    const inside = ({ top, bottom, left, right }) =>
+      top >= frame.top && bottom <= frame.bottom && left >= frame.left && right <= frame.right
+    return (
+      dialog.scrollHeight <= dialog.clientHeight + 1 &&
+      labels.length === 5 &&
+      labels.every((label) => inside(label.getBoundingClientRect()))
+    )
+  })
+  assert.ok(fits, '地图有标签被裁切，或需要滚动弹窗才能确认地点')
+}
+
 async function firstScreen(page) {
   const blocked = await page.evaluate((count) => {
     const $ = (s) => document.querySelector(s)
@@ -24,6 +41,7 @@ async function firstScreen(page) {
   await page.touch(97, y, 110)
   assert.equal(await page.text('.position'), '1 / ' + catalog.length)
   await page.tap('.districts .around')
+  await visibleMap(page)
   await page.tap('.map-tag[data-hall="竹园餐厅"]')
   await page.tap('.picked [data-a=visit]')
   assert.match(await page.text('.details .where'), /竹园餐厅/)
@@ -125,6 +143,10 @@ await withBrowser(async (open, base) => {
   await firstScreen(small)
   await keyboard(small)
   await chooseMeal(small)
+  await small.close()
+  const map = await open(375, 667, { hash: '#map' })
+  await visibleMap(map)
+  await map.close()
   const phone = await open(390, 844)
   await firstScreen(phone)
   await chooseMeal(phone)
