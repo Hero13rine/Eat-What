@@ -439,8 +439,7 @@ dialog {
 p,
 .muted,
 footer,
-.plain,
-.summary {
+.plain {
   color: var(--muted);
 }
 .actions {
@@ -692,9 +691,6 @@ p {
 }
 .panel .actions {
   margin-top: 18px;
-}
-.summary {
-  margin-bottom: 16px;
 }
 .record {
   gap: 14px;

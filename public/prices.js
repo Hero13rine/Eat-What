@@ -47,3 +47,23 @@ export function fillPrices(menu, entries) {
   if (count !== prices.size) throw Error('菜单已变化，请重新打开补价页面')
   return { menu: updated, count }
 }
+
+// 全部金额以分相加。没有填过金额时没有总额。
+export function spending(records) {
+  let known = 0
+  let fen = 0
+  for (const { d } of records) {
+    if (d.price === null) continue
+    known++
+    fen += Math.round(d.price * 100)
+  }
+  return { known, missing: records.length - known, total: known ? fen / 100 : null }
+}
+
+export function correctPayment(records, id, raw) {
+  const price = raw === '' ? null : Number(raw)
+  if (!amount(price)) throw Error('请检查实付金额')
+  const record = records.find((item) => item.id === id)
+  if (!record) throw Error('这条记录已不存在')
+  return records.map((item) => (item === record ? { ...item, d: { ...item.d, price } } : item))
+}

@@ -12,8 +12,6 @@ import {
   empty,
   toast,
   dialog,
-  photo,
-  price,
   confirmLog,
 } from './ui.js'
 import { rank, alternatives, traits, dish } from './food.js'
@@ -24,8 +22,9 @@ import { locationDialog } from './map.js'
 import { editPrice, provenance } from './reference.js'
 import { card, hero } from './cards.js'
 import { followKeyboard, pop, reveal, swipe } from './motion.js'
-import { budgetPreview, fillPrices, readFilter } from './prices.js'
+import { budgetPreview, correctPayment, fillPrices, readFilter } from './prices.js'
 import { showFilter, priceSheet } from './filters.js'
+import { editPayment, historyPage } from './history.js'
 import { openProfile } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
@@ -248,28 +247,6 @@ function editor(d = {}) {
 </form>`,
   )
 }
-function historyPage() {
-  const h = data.history
-  main.innerHTML =
-    heading('干饭记录', btn('toMenu', '补记一顿', 'Plus', 'primary')) +
-    (h.length
-      ? `<div class="summary">已记录 ${h.length} 顿 · 其中 ${h.filter((x) => x.d.price !== null).length} 顿已记价 · ¥${h.reduce((n, x) => n + (x.d.price ?? 0), 0).toFixed(2)}</div>
-<section class="panel">${h
-          .map(
-            ({ id, d, time }) =>
-              `<div class="record">${photo(d)}<div>
-<strong>${e(d.name)}</strong>
-<p>${new Date(time).toLocaleString('zh-CN', {
-                month: 'long',
-                day: 'numeric',
-                hour: '2-digit',
-                minute: '2-digit',
-              })} · ${e(d.hall)}</p>
-</div>${price(d)}${btn('undo', '撤销', null, 'plain', id)}</div>`,
-          )
-          .join('')}</section>`
-      : empty('还没记过饭', btn('go', '去选今天这顿', 'Utensils', 'primary')))
-}
 function renderPlace() {
   $('#place').innerHTML = icon('MapPin') + e(data.campus) + icon('ChevronDown', 15)
 }
@@ -289,7 +266,8 @@ function render() {
   }
   nav.style.setProperty('--tab', Object.keys(pages).indexOf(page))
   renderPlace()
-  ;({ home, menu: library, history: historyPage, group: groupPage })[page]()
+  const renderPage = { home, menu: library, history: () => historyPage(data.history), group: groupPage }
+  renderPage[page]()
 }
 function showMap() {
   const active = filter.hall || current()?.hall || data.preferred[0]
@@ -343,6 +321,10 @@ document.addEventListener('submit', async (ev) => {
       selected = null
       modal.close()
       if (page === 'group') return renderPlace()
+    }
+    if (f.id === 'payment') {
+      save({ history: correctPayment(data.history, f.dataset.id, x.paid) })
+      toast(x.paid ? '实付金额已更新' : '这顿只记菜品')
     }
     if (f.id === 'prices') {
       const { menu, count } = fillPrices(data.menu, fd)
@@ -471,6 +453,10 @@ document.addEventListener('click', async (ev) => {
         return confirmLog(current(), true)
       case 'log':
         return confirmLog(data.menu.find((d) => d.id === id), true)
+      case 'usePrice':
+        $('#paid').value = modal.pending.price
+        pop(b)
+        return
       case 'confirm': {
         const paid = $('#paid')
         paid.required = !!$('#remember')?.checked
@@ -485,9 +471,13 @@ document.addEventListener('click', async (ev) => {
         if (page === 'group') return
         break
       }
+      case 'payment':
+        return editPayment(data.history.find((x) => x.id === id))
       case 'undo':
         if (!confirm('撤销这条干饭记录？')) return
         save({ history: data.history.filter((x) => x.id !== id) })
+        modal.close()
+        toast('已撤销这条记录')
         break
       case 'go':
         location.hash = 'home'

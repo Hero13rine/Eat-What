@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog, additions } from '../public/catalog.js'
 import { rank } from '../public/food.js'
-import { readFilter, budgetStats, fillPrices } from '../public/prices.js'
+import { readFilter, budgetStats, fillPrices, spending, correctPayment } from '../public/prices.js'
 
 test('筛选预览与实际推荐同一预算口径，保留搜索、餐厅和避辣', () => {
   const filter = readFilter(
@@ -47,4 +47,24 @@ test('不限预算与单独的收藏、口味条件互不影响，非法预算�
   assert.equal(filter.max, null)
   assert.throws(() => readFilter({}, { max: '12.345' }))
   assert.throws(() => readFilter({}, { max: '0' }))
+})
+
+test('累计实付按分相加，未填金额不当作免费', () => {
+  const records = [null, 0.1, 0.2].map((price) => ({ d: { price } }))
+  assert.deepEqual(spending(records.slice(0, 1)), { known: 0, missing: 1, total: null })
+  assert.deepEqual(spending(records), { known: 2, missing: 1, total: 0.3 })
+})
+
+test('补记或清空某一顿的实付不更改食库与其他历史项', () => {
+  const dish = { ...catalog[1], price: 11 }
+  const original = [{ id: 'a', d: dish, time: 1 }, { id: 'b', d: dish, time: 2 }]
+  const edited = correctPayment(original, 'a', '10.5')
+  assert.equal(edited[0].time, 1)
+  assert.equal(edited[0].d.price, 10.5)
+  assert.equal(original[0].d.price, 11)
+  assert.equal(edited[1].d.price, 11)
+  assert.equal(dish.price, 11)
+  assert.equal(correctPayment(edited, 'a', '')[0].d.price, null)
+  assert.throws(() => correctPayment(edited, 'a', '-1'))
+  assert.throws(() => correctPayment(edited, 'none', '12'))
 })
