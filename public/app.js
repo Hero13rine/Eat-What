@@ -1,0 +1,492 @@
+import {
+  $,
+  main,
+  modal,
+  e,
+  icon,
+  uid,
+  options,
+  action,
+  btn,
+  primary,
+  heading,
+  empty,
+  toast,
+  dialog,
+  photo,
+  where,
+  price,
+  confirmLog,
+} from './ui.js'
+import { rank, traits, dish } from './food.js'
+import { catalog, source, isBuiltin } from './catalog.js'
+import { load, save as persist } from './store.js'
+import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
+const pages = {
+  home: ['House', '今天吃啥'],
+  group: ['UsersRound', '饭搭子'],
+  menu: ['BookOpen', '食库'],
+  history: ['History', '干饭记录'],
+}
+const data = load()
+const save = () => persist(data)
+let page,
+  filter = {},
+  selected,
+  offset = 0,
+  term = '',
+  onlyLikes = false
+const current = () => data.menu.find((x) => x.id === selected)
+const liked = (id) => data.likes.includes(id)
+const halls = () => [...new Set(data.menu.map((d) => d.hall))]
+const heart = (d) =>
+  `<button type="button" aria-label="${liked(d.id) ? '取消收藏' : '收藏'}${e(d.name)}" aria-pressed="${liked(d.id)}" class="heart" data-a="like" data-id="${e(d.id)}">${icon('Heart', 21)}</button>`
+function card(d, edit = false) {
+  return `<article class="card">${action(
+    edit ? 'edit' : 'pick',
+    photo(d) +
+      '<div class="info"><div class="row"><strong>' +
+      e(d.name) +
+      '</strong>' +
+      price(d) +
+      '</div><div class="muted">' +
+      e(d.hall) +
+      ' · ' +
+      e(d.stall) +
+      '</div></div>',
+    'tile',
+    d.id,
+  )}${heart(d)}${
+    edit
+      ? `<div class="editbar">${btn('edit', '编辑', 'Pencil', '', d.id)}${btn('log', '记一顿', 'Plus', 'accent', d.id)}</div>`
+      : ''
+  }</article>`
+}
+const pools = () => rank(data.menu, filter, data.history, data.likes)
+function home() {
+  const list = pools(),
+    d = list.find((x) => x.id === selected) || list[0]
+  selected = d?.id
+  const chips = [
+    ['', 'Sparkles', '随便'],
+    ['清淡', 'Leaf'],
+    ['香辣', 'Flame'],
+    ['高蛋白', 'Beef'],
+    ['面食', 'Wheat'],
+  ]
+  let html = heading(
+    '今天吃啥呢？',
+    `<div class="chips">${chips
+      .map(([v, i, t]) =>
+        btn('tag', t || v, i, (!filter.tag && !v) || filter.tag === v ? 'active' : '', v),
+      )
+      .join('')}${btn(
+      'filters',
+      '筛选',
+      'SlidersHorizontal',
+      filter.max || filter.liked || filter.hall ? 'active' : '',
+    )}</div>`,
+  )
+  if (filter.hall || filter.max || filter.liked)
+    html += `<div class="filters">${btn(
+      'reset',
+      [
+        filter.hall && e(filter.hall),
+        filter.max && '¥' + filter.max + ' 以内',
+        filter.liked && '只看收藏',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      'X',
+      'accent',
+    )}</div>`
+  if (!d) {
+    main.innerHTML =
+      html +
+      (data.menu.length
+        ? empty(
+            filter.max ? '预算筛选只包含已标价的菜品' : '没有符合条件的菜品',
+            btn('reset', '清空筛选', 'RefreshCw'),
+          )
+        : empty('先往食库加道菜吧', btn('add', '添加菜品', 'Plus', 'primary')))
+    return
+  }
+  const other = list.filter((x) => x !== d)
+  const suggestions = other.length
+    ? Array.from({ length: Math.min(4, other.length) }, (_, i) => other[(i + offset) % other.length])
+    : []
+  const last = data.history.find((h) => h.d.id === d.id)
+  const hint = last
+    ? '上次吃是 ' + new Date(last.time).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
+    : liked(d.id)
+      ? '来自你的收藏'
+      : ''
+  html += `<section class="hero">
+<div class="cover">${photo(d)}${heart(d)}</div>
+<div class="details">
+<div class="label">${icon('Sparkles', 17)} 本餐推荐</div>
+<div class="title">
+<h2>${e(d.name)}</h2>${price(d)}</div>${where(d)}<div class="tags">${d.tags.map((t) => `<span>${e(t)}</span>`).join('')}${d.price != null && d.price <= 12 ? '<span>经济实惠</span>' : ''}${hint ? `<small>${hint}</small>` : ''}</div>
+<div class="actions">${btn('next', '换一个', 'Dices', 'soft shuffle')}${btn('eat', '就吃这个', 'Utensils', 'primary')}</div>
+</div>
+</section>`
+  if (other.length)
+    html += `<div class="row sub">
+<h2>也可以试试</h2>${other.length > 4 ? btn('more', '换一批', 'RefreshCw', 'plain') : ''}</div>
+<div class="grid">${suggestions.map((d) => card(d)).join('')}</div>`
+  main.innerHTML = html + notice()
+}
+const notice = () =>
+  `<footer><a href="${source}" target="_blank" rel="noopener noreferrer">西电窗口指南 · 2026.03</a> · 图片为 AI 示意 · 价格以现场为准</footer>`
+function showFilter() {
+  dialog(
+    '筛选菜品',
+    `<form id="filter">
+<label>就餐地点<select name="hall">
+<option value="">全部地点</option>${options(halls(), filter.hall)}</select>
+</label>
+<label>预算上限（元）<input name="max" type="number" min="0.01" max="999" step=".01" placeholder="不限 · 设预算后只选已标价的菜" value="${filter.max || ''}">
+</label>
+<label class="line">
+<input type="checkbox" name="liked" ${filter.liked ? 'checked' : ''}>只看我的收藏</label>
+<div class="actions">${btn('reset', '重置', 'RotateCw')}${primary('查看结果')}</div>
+</form>`,
+  )
+}
+function library() {
+  main.innerHTML =
+    heading('我的食库', btn('add', '添加菜品', 'Plus', 'primary')) +
+    '<section class="tools"><label class="search">' +
+    icon('Search') +
+    '<input type="search" placeholder="搜索菜名、餐厅或窗口" value="' +
+    e(term) +
+    '"></label>' +
+    btn('favorites', '我的收藏', 'Heart', onlyLikes ? 'active' : 'soft') +
+    btn('manage', '管理', 'Settings2') +
+    '</section><div id="results"></div>' +
+    notice()
+  $('.search input').oninput = (ev) => {
+    term = ev.target.value
+    results()
+  }
+  results()
+}
+function results() {
+  const items = data.menu.filter(
+    (d) =>
+      (!onlyLikes || liked(d.id)) &&
+      [d.name, d.hall, d.stall, ...d.tags].join(' ').toLowerCase().includes(term.trim().toLowerCase()),
+  )
+  $('#results').innerHTML = items.length
+    ? `<div class="grid">${items.map((d) => card(d, true)).join('')}</div>`
+    : empty('没有找到菜品', btn('clearSearch', '查看全部', 'BookOpen'))
+}
+function editor(d = {}) {
+  dialog(
+    d.id ? '编辑菜品' : '添加菜品',
+    `<form id="dish" data-id="${d.id || ''}">${[
+      ['name', '菜名', '例如 香菇鸡肉饭'],
+      ['price', '价格（元，可不填）', '未标价'],
+      ['hall', '餐厅', '例如 一食堂'],
+      ['stall', '位置', '例如 二楼 03 窗口'],
+    ]
+      .map(
+        ([k, t, p]) =>
+          `<label>${t}<input name="${k}" ${k === 'price' ? '' : 'required'} maxlength="28" placeholder="${p}" value="${e(d[k] ?? '')}" ${
+            k === 'price'
+              ? 'type="number" min="0.01" max="999" step=".01"'
+              : k === 'hall'
+                ? 'list="halls"'
+                : ''
+          }>
+</label>`,
+      )
+      .join('')}<datalist id="halls">${options(halls())}</datalist>
+<div>标签（可多选）</div>
+<div class="choices">${traits
+      .map(
+        (t) =>
+          `<label>
+<input type="checkbox" name="tags" value="${t}" ${d.tags?.includes(t) ? 'checked' : ''}>${t}</label>`,
+      )
+      .join('')}</div>
+<div class="actions">${d.id ? btn('delete', '删除', 'Trash2', 'danger', d.id) : ''}${primary('保存菜品')}</div>
+</form>`,
+  )
+}
+function historyPage() {
+  const h = data.history
+  main.innerHTML =
+    heading('干饭记录', btn('toMenu', '补记一顿', 'Plus', 'primary')) +
+    (h.length
+      ? `<div class="summary">已记录 ${h.length} 顿 · 其中 ${h.filter((x) => x.d.price !== null).length} 顿已记价 · ¥${h.reduce((n, x) => n + (x.d.price ?? 0), 0).toFixed(2)}</div>
+<section class="panel">${h
+          .map(
+            ({ id, d, time }) =>
+              `<div class="record">${photo(d)}<div>
+<strong>${e(d.name)}</strong>
+<p>${new Date(time).toLocaleString('zh-CN', {
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })} · ${e(d.hall)}</p>
+</div>${price(d)}${btn('undo', '撤销', null, 'plain', id)}</div>`,
+          )
+          .join('')}</section>`
+      : empty('还没记过饭', btn('go', '去选今天这顿', 'Utensils', 'primary')))
+}
+function render() {
+  $('nav').innerHTML = Object.entries(pages)
+    .map(([k, [i, t]]) => `<a href="#${k}" class="${page === k ? 'active' : ''}">${icon(i, 19)}${t}</a>`)
+    .join('')
+  $('#place').innerHTML = icon('MapPin') + e(data.campus) + icon('ChevronDown', 15)
+  ;({ home, menu: library, history: historyPage, group: groupPage })[page]()
+}
+function route() {
+  stopRoom()
+  modal.close()
+  const [k, id] = location.hash.slice(1).split('/')
+  page = Object.hasOwn(pages, k) ? k : 'home'
+
+  render()
+  window.scrollTo(0, 0)
+  if (page === 'group' && /^[a-f0-9]{32}$/.test(id)) loadRoom(id)
+}
+modal.onclose = () => {
+  if (!modal.open) {
+    modal.replaceChildren()
+    modal.pending = null
+  }
+}
+window.onhashchange = route
+
+document.addEventListener('submit', async (ev) => {
+  ev.preventDefault()
+  const f = ev.target,
+    fd = new FormData(f),
+    x = Object.fromEntries(fd)
+  try {
+    if (f.id === 'filter') {
+      filter = { ...x, max: x.max ? Number(x.max) : null, tag: filter.tag }
+      offset = 0
+      selected = null
+    }
+    if (f.id === 'campus') {
+      if (!x.campus.trim()) return toast('请输入地点名称')
+      data.campus = x.campus.trim()
+      save()
+    }
+    if (f.id === 'dish') {
+      const old = data.menu.find((d) => d.id === f.dataset.id)
+      const d = dish({
+        ...x,
+        price: x.price ? Number(x.price) : null,
+        tags: fd.getAll('tags'),
+        id: old?.id || uid(),
+        pic: old && old.name === x.name.trim() ? old.pic : -1,
+      })
+      if (old) Object.assign(old, d)
+      else data.menu.unshift(d)
+      selected = d.id
+      filter = {}
+      term = ''
+      onlyLikes = false
+      save()
+      toast('已保存')
+    }
+    if (f.id === 'member') return await join(x)
+    modal.close()
+    render()
+  } catch (err) {
+    alert(err.message)
+  }
+})
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-a]')
+  if (!b) return
+  const { a, id } = b.dataset
+  try {
+    switch (a) {
+      case 'location':
+        return dialog(
+          '我的校园',
+          `<form id="campus">
+<label>地点名称<input required maxlength="16" name="campus" value="${e(data.campus)}">
+</label>
+<p>这是你的个人食库名称。初始食库来自西电长安校区公开指南，改名不会切换食库。</p>${primary('保存名称')}${btn('toMenu', '编辑食库', 'BookOpen')}</form>`,
+        )
+      case 'tag': {
+        const repeat = (filter.tag || '') === id
+        filter.tag = id
+        offset = 0
+        const items = pools().filter((d) => d.id !== selected)
+        selected = repeat ? items[Math.floor(Math.random() * items.length)]?.id : null
+        break
+      }
+      case 'filters':
+        return showFilter()
+      case 'reset':
+        modal.close()
+        filter = {}
+        offset = 0
+        selected = null
+        break
+      case 'next': {
+        const pool = pools()
+        if (pool.length < 2) return toast('只有一道符合条件的菜，试试放宽筛选')
+        selected = pool[(pool.indexOf(current()) + 1) % pool.length].id
+        offset = 0
+        break
+      }
+      case 'pick':
+        selected = id
+        offset = 0
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+        break
+      case 'more':
+        offset += 4
+        break
+      case 'like': {
+        data.likes = liked(id) ? data.likes.filter((v) => v !== id) : [...data.likes, id]
+        save()
+        toast(liked(id) ? '已收藏到食库' : '已取消收藏')
+        if (page === 'menu' && !onlyLikes) {
+          b.setAttribute('aria-pressed', liked(id))
+          b.ariaLabel = (liked(id) ? '取消收藏' : '收藏') + data.menu.find((d) => d.id === id).name
+          return
+        }
+        break
+      }
+      case 'eat':
+        return confirmLog(current())
+      case 'log':
+        return confirmLog(data.menu.find((d) => d.id === id))
+      case 'confirm': {
+        const paid = $('#paid')
+        if (!paid.reportValidity()) return
+        const d = { ...modal.pending, price: paid.value ? paid.valueAsNumber : null }
+        data.history.unshift({ id: uid(), d, time: Date.now() })
+        save()
+        modal.close()
+        selected = null
+        toast('已记下这顿饭')
+        if (page === 'group') return
+        break
+      }
+      case 'undo':
+        if (!confirm('撤销这条干饭记录？')) return
+        data.history = data.history.filter((x) => x.id !== id)
+        save()
+        break
+      case 'go':
+        location.hash = 'home'
+        return
+      case 'toMenu':
+        modal.close()
+        location.hash = 'menu'
+        return
+      case 'favorites':
+        onlyLikes = !onlyLikes
+        break
+      case 'clearSearch':
+        term = ''
+        onlyLikes = false
+        break
+      case 'add':
+        return editor()
+      case 'edit':
+        return editor(data.menu.find((d) => d.id === id))
+      case 'manage':
+        return dialog(
+          '管理食库',
+          `<p>导出菜单分享给朋友，或在局域网版导入。只包含菜品，不包含个人记录。</p>
+<div class="actions">${btn('export', '导出菜单', 'Share2')}${btn('import', '导入菜单', 'Plus')}</div>
+<input type="file" id="pack" accept=".json" hidden>
+<p>移除内置食库会同时移除修改过的内置菜品。自己添加的菜和历史记录会保留。</p>
+<div class="actions">${btn('removeCatalog', '移除内置', 'Trash2', 'danger')}${btn('restore', '补回内置菜', 'Plus')}</div>`,
+        )
+      case 'export': {
+        const url = URL.createObjectURL(
+          new Blob(
+            [
+              JSON.stringify(
+                data.menu.map(({ name, hall, stall, price, tags }) => ({
+                  name,
+                  hall,
+                  stall,
+                  price,
+                  tags,
+                })),
+                null,
+                2,
+              ),
+            ],
+            { type: 'application/json' },
+          ),
+        )
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'Eat-What.json'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 10000)
+        return
+      }
+      case 'import': {
+        const input = $('#pack')
+        input.onchange = async () => {
+          try {
+            const file = input.files[0]
+            if (!file) return
+            if (file.size > 200000) throw Error()
+            const raw = JSON.parse(await file.text())
+            if (!Array.isArray(raw) || !raw.length || raw.length > 300) throw Error()
+            const items = raw.map((x) => dish({ ...x, pic: -1, id: uid() }))
+            const key = (d) => JSON.stringify([d.hall, d.stall, d.name])
+            const seen = new Set(data.menu.map(key))
+            const fresh = items.filter((d) => !seen.has(key(d)) && seen.add(key(d)))
+            if (!fresh.length) return alert('这些菜品都已存在')
+            if (!confirm('添加 ' + fresh.length + ' 道新菜？同餐厅、位置和菜名相同的条目会跳过。'))
+              return
+            data.menu.unshift(...fresh)
+            term = ''
+            onlyLikes = false
+            save()
+            modal.close()
+            render()
+          } catch {
+            alert('菜单格式有误，请参考导出的 JSON 文件，单次最多 300 道菜。')
+          } finally {
+            input.value = ''
+          }
+        }
+        input.click()
+        return
+      }
+      case 'removeCatalog':
+      case 'delete':
+        if (!confirm(a === 'delete' ? '删除这道菜？' : '移除全部内置菜品？')) return
+        data.menu = data.menu.filter((d) => (a === 'delete' ? d.id !== id : !isBuiltin(d)))
+        data.likes = data.likes.filter((k) => data.menu.some((d) => d.id === k))
+        filter = {}
+        save()
+        modal.close()
+        break
+      case 'restore':
+        data.menu.push(...structuredClone(catalog.filter((s) => !data.menu.some((d) => d.id === s.id))))
+        save()
+        modal.close()
+        break
+      case 'close':
+        modal.close()
+        return
+      default:
+        return await roomAction(a, b, data.menu)
+    }
+    render()
+  } catch (err) {
+    b.disabled = false
+    alert(err.message)
+  }
+})
+route()

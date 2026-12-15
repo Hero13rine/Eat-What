@@ -1,0 +1,14 @@
+{
+  "name": "Eat What · 吃了吗您",
+  "short_name": "Eat What",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fcfaf6",
+  "theme_color": "#fcfaf6",
+  "icons": [
+    {"src":"images/192.png","type":"image/png","sizes":"192x192"},
+    {"src":"images/512.png","type":"image/png","sizes":"512x512"}
+  ]
+}
