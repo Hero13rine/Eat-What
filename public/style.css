@@ -1034,3 +1034,85 @@ p {
     font-size: 18px;
   }
 }
+.districts {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.districts button {
+  min-width: 42px;
+  height: 40px;
+  position: relative;
+  color: var(--muted);
+}
+.districts .chosen {
+  color: var(--accent);
+  font-weight: 700;
+}
+.chosen:after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  width: 20px;
+  height: 3px;
+  border-radius: 5px;
+  background: currentColor;
+}
+.districts .around {
+  margin-left: auto;
+  color: var(--ink);
+}
+.distances {
+  display: grid;
+  gap: 10px;
+}
+.details .tags {
+  margin-bottom: 0;
+}
+.reference {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0 16px;
+  gap: 6px;
+}
+.reference a,
+form small a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.details .reference button {
+  color: var(--accent);
+  font-size: inherit;
+  height: 42px;
+  padding: 0;
+  gap: 4px;
+}
+.details .reference svg {
+  width: 14px;
+}
+.remember {
+  margin-top: 14px;
+}
+dialog small {
+  color: var(--muted);
+}
+form .choices label:not(.line) {
+  display: inline-flex;
+}
+@media (max-width: 740px) {
+  .districts {
+    gap: 2px 11px;
+  }
+  .districts button {
+    font-size: 14px;
+  }
+  .reference {
+    font-size: 12px;
+    margin: 3px 0 8px;
+  }
+  #recommendations {
+    margin-top: 10px;
+  }
+}

@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { access } from 'node:fs/promises'
-import { catalog } from '../public/catalog.js'
+import { catalog, guide } from '../public/catalog.js'
 import { samples } from '../public/legacy.js'
 import { migrate } from '../public/store.js'
 import { rank, dish, match } from '../public/food.js'
 import { createRooms } from '../server/rooms.js'
 
 test('指南的 17 组窗口映射到 19 项，校区、图片、标识及菜单结构一致', async () => {
-  assert.equal(catalog.length, 19)
-  assert.equal(new Set(catalog.map((d) => d.id)).size, 19)
-  assert.equal(new Set(catalog.map((d) => d.hall + d.stall)).size, 17)
-  assert.deepEqual([...new Set(catalog.map((d) => d.hall))].sort(), ['丁香餐厅', '海棠餐厅', '竹园餐厅'])
-  for (const item of catalog) {
+  assert.equal(guide.length, 19)
+  assert.equal(new Set(guide.map((d) => d.id)).size, 19)
+  assert.equal(new Set(guide.map((d) => d.hall + d.stall)).size, 17)
+  assert.deepEqual([...new Set(guide.map((d) => d.hall))].sort(), ['丁香餐厅', '海棠餐厅', '竹园餐厅'])
+  for (const item of guide) {
     assert.deepEqual(dish(item), item)
     assert.equal(item.price, null)
     await access(new URL('../public/images/' + item.pic + '.webp', import.meta.url))

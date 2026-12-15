@@ -19,7 +19,10 @@ import {
   confirmLog,
 } from './ui.js'
 import { rank, alternatives, traits, dish } from './food.js'
-import { catalog, source, isBuiltin } from './catalog.js'
+import { catalog, isBuiltin } from './catalog.js'
+import { places } from './places.js'
+import { quickPlaces, preferences, locationDialog } from './location.js'
+import { editPrice, reference, provenance } from './reference.js'
 import { load, save as persist } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
@@ -63,11 +66,11 @@ function card(d, edit = false) {
   }</article>`
 }
 const pools = (criteria = filter) =>
-  rank(data.menu, { ...criteria, daily: true }, data.history, data.likes)
+  rank(data.menu, { ...criteria, daily: true, preferred: data.preferred }, data.history, data.likes)
 
 function searchBox(value) {
   return `<label class="search">${icon('Search')}
-    <input type="search" aria-label="搜索菜品" maxlength="80" placeholder="试试「海棠 牛肉」" value="${e(value)}">
+    <input type="search" aria-label="搜索菜品" maxlength="80" placeholder="试试「老综 排骨」" value="${e(value)}">
     <span class="count" role="status"></span></label>`
 }
 
@@ -76,12 +79,11 @@ function updateCount(count) {
 }
 
 const appliedFilters = () => ({
-  hall: filter.hall,
+  hall: !places.some((p) => p.hall === filter.hall) && filter.hall,
   max: filter.max && '¥' + filter.max + ' 以内',
   mild: filter.mild && '避开香辣',
   liked: filter.liked && '只看收藏',
 })
-
 
 function home() {
   const applied = Object.entries(appliedFilters()).filter(([, value]) => value)
@@ -100,7 +102,7 @@ function home() {
       )
       .join('')}${btn('filters', '筛选', 'SlidersHorizontal', applied.length ? 'active' : '')}</div>`,
   )
-  html += searchBox(filter.query || '')
+  html += searchBox(filter.query || '') + quickPlaces(data.preferred, filter.hall)
   if (applied.length) {
     const chips = applied.map(([key, text]) => btn('removeFilter', e(text), 'X', 'accent', key))
     html += `<div class="filters">${chips.join('')}</div>`
@@ -151,6 +153,7 @@ function recommendations() {
 <div class="label">${icon('Sparkles', 17)} 本餐推荐</div>
 <div class="title">
 <h2>${e(d.name)}</h2>${price(d)}</div>${where(d)}<div class="tags">${d.tags.map((t) => `<span>${e(t)}</span>`).join('')}${d.price != null && d.price <= 12 ? '<span>经济实惠</span>' : ''}${hint ? `<small>${hint}</small>` : ''}</div>
+${reference(d)}
 <div class="actions">${list.length > 1 ? btn('next', '换一个', 'Dices', 'soft shuffle') : ''}${btn('eat', '就吃这个', 'Utensils', 'primary')}</div>
 </div>
 </section>`
@@ -161,7 +164,7 @@ function recommendations() {
   target.innerHTML = html + notice()
 }
 const notice = () =>
-  `<footer><a href="${source}" target="_blank" rel="noopener noreferrer">西电窗口指南 · 2026.03</a> · 图片为 AI 示意 · 价格以现场为准</footer>`
+  '<footer>校方指南与校园分享 · 图片为示意 · 供应和价格以现场为准</footer>'
 function showFilter() {
   dialog(
     '筛选菜品',
@@ -195,7 +198,12 @@ function library() {
   results()
 }
 function results() {
-  const items = rank(data.menu, { query: term, liked: onlyLikes }, [], onlyLikes ? data.likes : [])
+  const items = rank(
+    data.menu,
+    { query: term, liked: onlyLikes, preferred: data.preferred },
+    [],
+    onlyLikes ? data.likes : [],
+  )
   updateCount(items.length)
   $('#results').innerHTML = items.length
     ? `<div class="grid">${items.map((d) => card(d, true)).join('')}</div>`
@@ -204,9 +212,9 @@ function results() {
 function editor(d = {}) {
   dialog(
     d.id ? '编辑菜品' : '添加菜品',
-    `<form id="dish" data-id="${d.id || ''}">${[
+    `<form id="dish" data-id="${d.id || ''}">${d.id ? '<small>' + provenance(d) + '</small>' : ''}${[
       ['name', '菜名', '例如 香菇鸡肉饭'],
-      ['price', '价格（元，可不填）', '未标价'],
+      ['price', '参考价（元，可不填）', '未标价'],
       ['hall', '餐厅', '例如 一食堂'],
       ['stall', '位置', '例如 二楼 03 窗口'],
     ]
@@ -256,11 +264,15 @@ function historyPage() {
           .join('')}</section>`
       : empty('还没记过饭', btn('go', '去选今天这顿', 'Utensils', 'primary')))
 }
+function renderPlace() {
+  $('#place').innerHTML = icon('MapPin') + e(data.campus) + icon('ChevronDown', 15)
+}
+
 function render() {
   $('nav').innerHTML = Object.entries(pages)
     .map(([k, [i, t]]) => `<a href="#${k}" class="${page === k ? 'active' : ''}">${icon(i, 19)}${t}</a>`)
     .join('')
-  $('#place').innerHTML = icon('MapPin') + e(data.campus) + icon('ChevronDown', 15)
+  renderPlace()
   ;({ home, menu: library, history: historyPage, group: groupPage })[page]()
 }
 function route() {
@@ -296,7 +308,17 @@ document.addEventListener('submit', async (ev) => {
     if (f.id === 'campus') {
       if (!x.campus.trim()) return toast('请输入地点名称')
       data.campus = x.campus.trim()
+      data.preferred = fd.getAll('preferred')
+      selected = null
       save()
+      modal.close()
+      if (page === 'group') return renderPlace()
+    }
+    if (f.id === 'reference') {
+      const item = data.menu.find((d) => d.id === f.dataset.id)
+      item.price = dish({ ...item, price: x.price ? Number(x.price) : null }).price
+      save()
+      toast(item.price === null ? '已清空参考价' : '参考价已更新')
     }
     if (f.id === 'dish') {
       const old = data.menu.find((d) => d.id === f.dataset.id)
@@ -330,13 +352,21 @@ document.addEventListener('click', async (ev) => {
   try {
     switch (a) {
       case 'location':
-        return dialog(
-          '我的校园',
-          `<form id="campus">
-<label>地点名称<input required maxlength="16" name="campus" value="${e(data.campus)}">
-</label>
-<p>这是你的个人食库名称。初始食库来自西电长安校区公开指南，改名不会切换食库。</p>${primary('保存名称')}${btn('toMenu', '编辑食库', 'BookOpen')}</form>`,
-        )
+        return locationDialog()
+      case 'preferences':
+        return preferences(data)
+      case 'visit':
+        modal.close()
+        filter.hall = id
+        selected = null
+        offset = 0
+        if (page !== 'home') {
+          location.hash = 'home'
+          return
+        }
+        break
+      case 'setPrice':
+        return editPrice(data.menu.find((d) => d.id === id))
       case 'tag': {
         const repeat = (filter.tag || '') === id
         if (id === '香辣' && filter.mild) return toast('请先取消「避开香辣」')
@@ -386,13 +416,15 @@ document.addEventListener('click', async (ev) => {
         break
       }
       case 'eat':
-        return confirmLog(current())
+        return confirmLog(current(), true)
       case 'log':
-        return confirmLog(data.menu.find((d) => d.id === id))
+        return confirmLog(data.menu.find((d) => d.id === id), true)
       case 'confirm': {
         const paid = $('#paid')
+        paid.required = !!$('#remember')?.checked
         if (!paid.reportValidity()) return
         const d = { ...modal.pending, price: paid.value ? paid.valueAsNumber : null }
+        if (paid.required) modal.pending.price = d.price
         data.history.unshift({ id: uid(), d, time: Date.now() })
         save()
         modal.close()
@@ -508,7 +540,7 @@ document.addEventListener('click', async (ev) => {
         modal.close()
         return
       default:
-        return await roomAction(a, b, data.menu)
+        return await roomAction(a, b, data.menu, data.preferred)
     }
     render()
   } catch (err) {

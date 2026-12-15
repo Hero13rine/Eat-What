@@ -49,14 +49,15 @@ const price = (d) =>
     ? ''
     : `<b class="price">
 <small>¥</small>${d.price}</b>`
-function confirmLog(d) {
+function confirmLog(d, personal = false) {
   dialog(
     '确认这顿饭',
     `<div class="record">${photo(d)}<div>
 <strong>${e(d.name)}</strong>${where(d)}</div>${price(d)}</div>
 <label>实付金额（可不填）<input id="paid" type="number" step="0.01" min="0.01" max="999" placeholder="未记价" value="${d.price ?? ''}">
 </label>
-<p>确认后会记入干饭记录，接下来两天优先推荐其他菜。</p>${btn('confirm', '我吃了这份', 'Check', 'primary full')}`,
+${personal ? '<label class="line remember"><input id="remember" type="checkbox">用实付金额更新食库参考价</label><small>勾选后用于预算筛选，导出菜单或发起饭局时也会包含此价。</small>' : ''}
+<p>记下这顿后，两天内优先推荐其他菜。</p>${btn('confirm', '我吃了这份', 'Check', 'primary full')}`,
   )
   modal.pending = d
 }

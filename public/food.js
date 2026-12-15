@@ -57,7 +57,9 @@ function rotateTies(list, score, now) {
 export function rank(menu, filter, history = [], likes = [], now = Date.now()) {
   const recent = new Set(history.filter((h) => now - h.time < 48 * 3600000).map((h) => h.d.id))
   const favorites = new Set(likes)
-  const score = (d) => Number(favorites.has(d.id)) - 3 * Number(recent.has(d.id))
+  const preferred = new Set(filter.preferred)
+  const score = (d) =>
+    2 * Number(favorites.has(d.id)) + Number(preferred.has(d.hall)) - 4 * Number(recent.has(d.id))
   const matches = searchQuery(filter.query)
   const list = menu
     .filter(

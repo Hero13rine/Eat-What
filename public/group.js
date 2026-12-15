@@ -15,7 +15,7 @@ import {
   price,
   confirmLog,
 } from './ui.js'
-import { traits, match } from './food.js'
+import { traits, match, rank } from './food.js'
 let room, poll
 async function api(id = '', body) {
   const res = await fetch(
@@ -32,7 +32,7 @@ function groupPage() {
   const recent = localStorage.getItem('eat:lastRoom')
   main.innerHTML =
     heading('饭搭子') +
-    '<div class="empty"><img src="logo.svg" width="88" alt=""><h2>一起去吃，各点各的</h2><p>分享链接，大家填好预算和口味，就能匹配共同的餐厅和各自的菜。</p><p>饭局共享这次的食库快照、昵称和偏好。有效期 2 小时，最多 20 人。</p><div class="inline">' +
+    '<div class="empty"><img src="logo.svg" width="88" alt=""><h2>一起去吃，各点各的</h2><p>分享链接，大家填好预算和口味，就能匹配共同的餐厅和各自的菜。</p><p>饭局共享含参考价的菜单、昵称和偏好。同分同价时优先发起人常去的餐厅。有效期 2 小时，最多 20 人。</p><div class="inline">' +
     (recent ? btn('resume', '上次的饭局', 'History') : '') +
     btn('create', '发起饭局', 'UsersRound', 'primary') +
     '</div></div>'
@@ -165,12 +165,13 @@ async function join(x) {
   })
   toast('偏好已更新')
 }
-async function roomAction(a, b, menu) {
+async function roomAction(a, b, menu, preferred) {
   switch (a) {
     case 'create': {
       if (!menu.length) return toast('先去食库加道菜吧')
       b.disabled = true
-      const r = await api('', { menu: menu })
+      // 通过菜单顺序处理平分，不发送个人收藏、就餐史或坐标。
+      const r = await api('', { menu: rank(menu, { preferred }) })
       location.hash = 'group/' + r.id
       return
     }
