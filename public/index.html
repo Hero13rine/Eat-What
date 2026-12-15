@@ -10,6 +10,7 @@
     <link rel="apple-touch-icon" href="images/180.png" />
     <meta name="apple-mobile-web-app-title" content="Eat What" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="mobile.css" media="(max-width: 740px)" />
     <link rel="stylesheet" href="map.css" />
     <script type="module" src="app.js"></script>
   </head>
@@ -17,11 +18,12 @@
     <header>
       <div class="wrap bar">
         <a class="brand" href="#home"><img src="logo.svg" alt="" />Eat What</a>
-        <nav></nav>
+        <nav aria-label="主导航"></nav>
         <button id="place" data-a="location"></button>
       </div>
     </header>
     <main class="wrap"></main>
+    <div class="sr-only" id="announcement" role="status"></div>
     <dialog></dialog>
     <div id="toast" role="status"></div>
   </body>

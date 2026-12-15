@@ -6,7 +6,6 @@ import {
   icon,
   uid,
   options,
-  action,
   btn,
   primary,
   heading,
@@ -14,7 +13,6 @@ import {
   toast,
   dialog,
   photo,
-  where,
   price,
   confirmLog,
 } from './ui.js'
@@ -23,7 +21,9 @@ import { catalog, isBuiltin } from './catalog.js'
 import { places } from './places.js'
 import { quickPlaces, preferences } from './location.js'
 import { locationDialog } from './map.js'
-import { editPrice, reference, provenance } from './reference.js'
+import { editPrice, provenance } from './reference.js'
+import { card, hero } from './cards.js'
+import { followKeyboard, pop, reveal, swipe } from './motion.js'
 import { load, save as persist } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
@@ -39,40 +39,26 @@ let page,
   selected,
   offset = 0,
   term = '',
-  onlyLikes = false
+  onlyLikes = false,
+  searchOpen = false
 const current = () => data.menu.find((x) => x.id === selected)
 const liked = (id) => data.likes.includes(id)
 const halls = () => [...new Set(data.menu.map((d) => d.hall))]
-const heart = (d) =>
-  `<button type="button" aria-label="${liked(d.id) ? '取消收藏' : '收藏'}${e(d.name)}" aria-pressed="${liked(d.id)}" class="heart" data-a="like" data-id="${e(d.id)}">${icon('Heart', 21)}</button>`
-function card(d, edit = false) {
-  return `<article class="card">${action(
-    edit ? 'edit' : 'pick',
-    photo(d) +
-      '<div class="info"><div class="row"><strong>' +
-      e(d.name) +
-      '</strong>' +
-      price(d) +
-      '</div><div class="muted">' +
-      e(d.hall) +
-      ' · ' +
-      e(d.stall) +
-      '</div></div>',
-    'tile',
-    d.id,
-  )}${heart(d)}${
-    edit
-      ? `<div class="editbar">${btn('edit', '编辑', 'Pencil', '', d.id)}${btn('log', '记一顿', 'Plus', 'accent', d.id)}</div>`
-      : ''
-  }</article>`
-}
 const pools = (criteria = filter) =>
   rank(data.menu, { ...criteria, daily: true, preferred: data.preferred }, data.history, data.likes)
 
 function searchBox(value) {
   return `<label class="search">${icon('Search')}
-    <input type="search" aria-label="搜索菜品" maxlength="80" placeholder="试试「老综 排骨」" value="${e(value)}">
+    <input type="search" autocomplete="off" enterkeyhint="search" aria-label="搜索菜品" maxlength="80" placeholder="试试「老综 排骨」" value="${e(value)}">
     <span class="count" role="status"></span></label>`
+}
+
+function bindSearch(onInput) {
+  const input = $('.search input')
+  input.oninput = () => onInput(input.value)
+  input.onkeydown = (ev) => {
+    if (ev.key === 'Enter' && !ev.isComposing) input.blur()
+  }
 }
 
 function updateCount(count) {
@@ -95,26 +81,39 @@ function home() {
     ['高蛋白', 'Beef'],
     ['面食', 'Wheat'],
   ]
-  let html = heading(
-    '今天吃啥呢？',
-    `<div class="chips">${chips
-      .map(([v, i, t]) =>
-        btn('tag', t || v, i, (!filter.tag && !v) || filter.tag === v ? 'active' : '', v),
-      )
-      .join('')}${btn('filters', '筛选', 'SlidersHorizontal', applied.length ? 'active' : '')}</div>`,
-  )
-  html += searchBox(filter.query || '') + quickPlaces(data.preferred, filter.hall)
+  const toggle = `<button type="button" class="search-toggle" data-a="search"
+    aria-label="${searchOpen ? '清空并收起搜索' : '搜索菜品'}" aria-expanded="${searchOpen}">
+    ${icon(searchOpen ? 'X' : 'Search', 20)}</button>`
+  const buttons = chips.map(([v, i, t]) => {
+    const chosen = (filter.tag || '') === v
+    return `<button type="button" data-a="tag" data-id="${v}" aria-pressed="${chosen}"
+      class="${chosen ? 'active' : ''}">${icon(i)}${t || v}</button>`
+  })
+  const filters = btn('filters', '筛选', 'SlidersHorizontal', applied.length ? 'active soft' : 'soft')
+  let html = `<div class="home-controls${searchOpen ? ' expanded' : ''}">
+    ${heading('今天吃啥呢？', `<div class="tools-head">${toggle}${filters}</div>`)}
+    <div class="chips">${buttons.join('')}</div>
+    ${searchBox(filter.query || '')}
+    ${quickPlaces(data.preferred, filter.hall)}
+  </div>`
   if (applied.length) {
-    const chips = applied.map(([key, text]) => btn('removeFilter', e(text), 'X', 'accent', key))
-    html += `<div class="filters">${chips.join('')}</div>`
+    const selectedFilters = applied.map(([key, text]) => btn('removeFilter', e(text), 'X', 'accent', key))
+    html += `<div class="filters">${selectedFilters.join('')}</div>`
   }
   main.innerHTML = html + '<div id="recommendations"></div>'
-  $('.search input').oninput = (ev) => {
-    filter.query = ev.target.value
+  bindSearch((query) => {
+    filter.query = query
+    if (query && !searchOpen) {
+      searchOpen = true
+      $('.home-controls').classList.add('expanded')
+      $('.search-toggle').ariaExpanded = 'true'
+      $('.search-toggle').ariaLabel = '清空并收起搜索'
+      $('.search-toggle').innerHTML = icon('X', 20)
+    }
     offset = 0
     selected = null
     recommendations()
-  }
+  })
   recommendations()
 }
 
@@ -131,7 +130,7 @@ function noMatches() {
   return empty('没有符合条件的菜品', btn('reset', '清空筛选', 'RefreshCw'))
 }
 
-function recommendations() {
+function recommendations(direction = 0) {
   const list = pools(),
     d = list.find((x) => x.id === selected) || list[0]
   selected = d?.id
@@ -143,27 +142,36 @@ function recommendations() {
   }
   const suggestions = alternatives(list, d, offset)
   const last = data.history.find((h) => h.d.id === d.id)
-  const hint = last
-    ? '上次吃是 ' + new Date(last.time).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
-    : liked(d.id)
-      ? '来自你的收藏'
-      : ''
-  let html = `<section class="hero">
-<div class="cover">${photo(d)}${heart(d)}</div>
-<div class="details">
-<div class="label">${icon('Sparkles', 17)} 本餐推荐</div>
-<div class="title">
-<h2>${e(d.name)}</h2>${price(d)}</div>${where(d)}<div class="tags">${d.tags.map((t) => `<span>${e(t)}</span>`).join('')}${d.price != null && d.price <= 12 ? '<span>经济实惠</span>' : ''}${hint ? `<small>${hint}</small>` : ''}</div>
-${reference(d)}
-<div class="actions">${list.length > 1 ? btn('next', '换一个', 'Dices', 'soft shuffle') : ''}${btn('eat', '就吃这个', 'Utensils', 'primary')}</div>
-</div>
-</section>`
+  const index = list.indexOf(d)
+  let html = hero(d, {
+    liked: liked(d.id),
+    last,
+    frequent: data.preferred.includes(d.hall),
+    index,
+    count: list.length,
+  })
   if (suggestions.length)
     html += `<div class="row sub">
 <h2>也可以试试</h2>${list.length > 5 ? btn('more', '换一批', 'RefreshCw', 'plain') : ''}</div>
-<div class="grid">${suggestions.map((d) => card(d)).join('')}</div>`
+<div class="grid">${suggestions.map((d) => card(d, liked(d.id))).join('')}</div>`
+  const focused = document.activeElement?.matches('[data-a=next]')
   target.innerHTML = html + notice()
+  if (list.length > 1) swipe($('.cover'), cycle)
+  if (direction) {
+    reveal($('.hero'), direction)
+    $('#announcement').textContent = `${d.name}，${d.hall}，第 ${index + 1} 项，共 ${list.length} 项`
+  }
+  if (focused) $('[data-a=next]')?.focus({ preventScroll: true })
 }
+
+function cycle(direction) {
+  const pool = pools()
+  if (pool.length < 2) return
+  selected = pool[(pool.indexOf(current()) + direction + pool.length) % pool.length].id
+  offset = 0
+  recommendations(direction)
+}
+
 const notice = () =>
   '<footer>校方指南与校园分享 · 图片为示意 · 供应和价格以现场为准</footer>'
 function showFilter() {
@@ -173,7 +181,7 @@ function showFilter() {
 <label>就餐地点<select name="hall">
 <option value="">全部地点</option>${options(halls(), filter.hall)}</select>
 </label>
-<label>预算上限（元）<input name="max" type="number" min="0.01" max="999" step=".01" placeholder="不限 · 设预算后只选已标价的菜" value="${filter.max || ''}">
+<label>预算上限（元）<input name="max" type="number" inputmode="decimal" min="0.01" max="999" step=".01" placeholder="不限 · 设预算后只选已标价的菜" value="${filter.max || ''}">
 </label>
 <label class="line">
 <input type="checkbox" name="mild" ${filter.mild ? 'checked' : ''}>避开标有「香辣」的菜</label>
@@ -192,10 +200,10 @@ function library() {
     btn('manage', '管理', 'Settings2') +
     '</section><div id="results"></div>' +
     notice()
-  $('.search input').oninput = (ev) => {
-    term = ev.target.value
+  bindSearch((query) => {
+    term = query
     results()
-  }
+  })
   results()
 }
 function results() {
@@ -207,7 +215,7 @@ function results() {
   )
   updateCount(items.length)
   $('#results').innerHTML = items.length
-    ? `<div class="grid">${items.map((d) => card(d, true)).join('')}</div>`
+    ? `<div class="menu-list">${items.map((d) => card(d, liked(d.id), true)).join('')}</div>`
     : empty('没有找到菜品', btn('clearSearch', '查看全部', 'BookOpen'))
 }
 function editor(d = {}) {
@@ -223,7 +231,7 @@ function editor(d = {}) {
         ([k, t, p]) =>
           `<label>${t}<input name="${k}" ${k === 'price' ? '' : 'required'} maxlength="28" placeholder="${p}" value="${e(d[k] ?? '')}" ${
             k === 'price'
-              ? 'type="number" min="0.01" max="999" step=".01"'
+              ? 'type="number" inputmode="decimal" min="0.01" max="999" step=".01"'
               : k === 'hall'
                 ? 'list="halls"'
                 : ''
@@ -270,9 +278,19 @@ function renderPlace() {
 }
 
 function render() {
-  $('nav').innerHTML = Object.entries(pages)
-    .map(([k, [i, t]]) => `<a href="#${k}" class="${page === k ? 'active' : ''}">${icon(i, 19)}${t}</a>`)
-    .join('')
+  const nav = $('nav')
+  if (!nav.children.length) {
+    nav.innerHTML = Object.entries(pages)
+      .map(([key, [i, text]]) => `<a href="#${key}">${icon(i, 19)}${text}</a>`)
+      .join('')
+  }
+  for (const a of nav.children) {
+    const chosen = a.hash === '#' + page
+    a.classList.toggle('active', chosen)
+    if (chosen) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  }
+  nav.style.setProperty('--tab', Object.keys(pages).indexOf(page))
   renderPlace()
   ;({ home, menu: library, history: historyPage, group: groupPage })[page]()
 }
@@ -288,6 +306,7 @@ function route() {
   page = Object.hasOwn(pages, k) ? k : 'home'
 
   render()
+  reveal(main)
   window.scrollTo(0, 0)
   if (k === 'map') {
     window.history.replaceState(null, '', '#home')
@@ -386,6 +405,19 @@ document.addEventListener('click', async (ev) => {
         selected = repeat ? items[Math.floor(Math.random() * items.length)]?.id : null
         break
       }
+      case 'search':
+        searchOpen = !searchOpen
+        if (!searchOpen && filter.query) {
+          delete filter.query
+          selected = null
+          offset = 0
+        }
+        home()
+        if (searchOpen) {
+          reveal($('.search'))
+          $('.search input').focus({ preventScroll: true })
+        } else $('.search-toggle').focus({ preventScroll: true })
+        return
       case 'filters':
         return showFilter()
       case 'removeFilter':
@@ -396,30 +428,34 @@ document.addEventListener('click', async (ev) => {
       case 'reset':
         modal.close()
         filter = {}
+        searchOpen = false
         offset = 0
         selected = null
         break
-      case 'next': {
-        const pool = pools()
-        if (pool.length < 2) return toast('只有一道符合条件的菜，试试放宽筛选')
-        selected = pool[(pool.indexOf(current()) + 1) % pool.length].id
-        offset = 0
-        break
-      }
+      case 'next':
+        return cycle(1)
       case 'pick':
         selected = id
         offset = 0
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        break
+        window.scrollTo({
+          top: 0,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        })
+        recommendations()
+        reveal($('.hero'))
+        return
       case 'more':
         offset += 4
-        break
+        recommendations()
+        reveal($('.grid'))
+        return
       case 'like': {
         data.likes = liked(id) ? data.likes.filter((v) => v !== id) : [...data.likes, id]
         save()
         toast(liked(id) ? '已收藏到食库' : '已取消收藏')
-        if (page === 'menu' && !onlyLikes) {
+        if ((page === 'menu' && !onlyLikes) || (page === 'home' && !filter.liked)) {
           b.setAttribute('aria-pressed', liked(id))
+          pop(b.querySelector('svg'))
           b.ariaLabel = (liked(id) ? '取消收藏' : '收藏') + data.menu.find((d) => d.id === id).name
           return
         }
@@ -558,4 +594,5 @@ document.addEventListener('click', async (ev) => {
     alert(err.message)
   }
 })
+followKeyboard()
 route()

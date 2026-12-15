@@ -1,0 +1,54 @@
+import { e, icon, btn, photo, price, where } from './ui.js'
+import { reference } from './reference.js'
+
+function heart(d, liked) {
+  const text = (liked ? '取消收藏' : '收藏') + e(d.name)
+  return `<button type="button" class="heart" aria-label="${text}" aria-pressed="${liked}"
+    data-a="like" data-id="${e(d.id)}">${icon('Heart', 21)}</button>`
+}
+
+export function card(d, liked, edit = false) {
+  return `<article class="card">
+    <button type="button" class="tile" data-a="${edit ? 'edit' : 'pick'}" data-id="${e(d.id)}"
+      aria-label="${edit ? '编辑' : '选择'}${e(d.name)}，${e(d.hall)}，${e(d.stall)}${d.price ? '，' + d.price + ' 元' : ''}">
+      ${photo(d, true)}
+      <span class="info">
+        <strong>${e(d.name)}${edit ? icon('Pencil', 13) : ''}</strong>
+        <span class="muted">${e(d.hall)}<span class="separator"> · </span><span>${e(d.stall)}</span></span>
+        ${price(d)}
+      </span>
+    </button>
+    ${heart(d, liked)}
+    ${edit ? btn('log', '记一顿', 'Plus', 'log', d.id) : ''}
+  </article>`
+}
+
+export function hero(d, { liked, last, frequent, index, count }) {
+  const tags = d.tags.map((t) => `<span>${e(t)}</span>`)
+  if (d.price != null && d.price <= 12) tags.push('<span>经济实惠</span>')
+  if (last) {
+    const date = new Date(last.time).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
+    tags.push(`<small>上次吃是 ${date}</small>`)
+  } else if (!tags.length && frequent) tags.push('<small>常去餐厅</small>')
+  const label = `<div class="label">${icon('Sparkles', 16)} 本餐推荐</div>`
+  return `<section class="hero" aria-label="本餐推荐">
+    <div class="cover">
+      ${photo(d)}
+      ${label}
+      ${heart(d, liked)}
+      <span class="caption">${d.pic < 0 ? '实拍待补' : 'AI 示意'}</span>
+      <span class="position">${index + 1} / ${count}</span>
+    </div>
+    <div class="details">
+      ${label}
+      <div class="title"><h2>${e(d.name)}</h2>${price(d)}</div>
+      ${where(d)}
+      <div class="tags">${tags.join('')}</div>
+      ${reference(d)}
+      <div class="actions">
+        ${count > 1 ? btn('next', '换一个', 'Dices', 'soft shuffle') : ''}
+        ${btn('eat', '就吃这个', 'Utensils', 'primary')}
+      </div>
+    </div>
+  </section>`
+}

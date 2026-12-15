@@ -2,11 +2,13 @@ import { places, nearest } from './places.js'
 import { btn, dialog, e, primary } from './ui.js'
 
 export function quickPlaces(preferred, selected) {
-  const buttons = places
-    .filter(({ hall }) => preferred.includes(hall) || hall === selected)
-    .map(({ hall, label }) => btn('visit', label, null, hall === selected ? 'chosen' : '', hall))
-  return `<div class="districts">${btn('visit', '全部', null, !selected ? 'chosen' : '')}
-    ${buttons.join('')}${btn('location', '美食地图', 'Map', 'around')}</div>`
+  const items = places.filter(({ hall }) => preferred.includes(hall) || hall === selected)
+  const buttons = [{ hall: '', label: '全部' }, ...items].map(({ hall, label }) => {
+    const active = hall === (selected || '')
+    return `<button type="button" data-a="visit" data-id="${hall}" aria-pressed="${active}"
+      class="${active ? 'chosen' : ''}">${label}</button>`
+  })
+  return `<div class="districts">${buttons.join('')}${btn('location', '美食地图', 'Map', 'around')}</div>`
 }
 
 export function preferences(data) {

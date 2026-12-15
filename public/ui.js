@@ -1,3 +1,5 @@
+import { dragSheet } from './motion.js'
+
 const $ = (s) => document.querySelector(s),
   main = $('main'),
   modal = $('dialog')
@@ -33,6 +35,7 @@ function toast(msg) {
 }
 function dialog(title, html, className = '') {
   modal.className = className
+  modal.style.transform = ''
   modal.setAttribute('aria-labelledby', 'dialog-title')
   modal.innerHTML = `<div class="row dialog-head">
 <h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2>${action('close', icon('X', 22), 'close')}</div>${html}`
@@ -40,11 +43,14 @@ function dialog(title, html, className = '') {
   if (!modal.open) modal.showModal()
   else modal.querySelector('#dialog-title').focus({ preventScroll: true })
   modal.scrollTop = 0
+  dragSheet(modal)
 }
-function photo(d) {
-  return d.pic < 0
-    ? '<img class="photo waiting" src="images/waiting.webp" alt="实拍待补">'
-    : `<img class="photo" src="images/${d.pic}.webp" alt="${e(d.name)}">`
+function photo(d, lazy = false) {
+  const pending = d.pic < 0
+  const file = pending ? 'waiting' : d.pic
+  const alt = pending ? '实拍待补' : e(d.name) + '示意图'
+  return `<img class="photo${pending ? ' waiting' : ''}" src="images/${file}.webp" alt="${alt}"
+    ${lazy ? 'loading="lazy"' : ''} draggable="false">`
 }
 const where = (d) =>
   `<div class="where">${icon('MapPin', 16)}${e(d.hall)}<span>·</span>${e(d.stall)}</div>`
@@ -58,7 +64,7 @@ function confirmLog(d, personal = false) {
     '确认这顿饭',
     `<div class="record">${photo(d)}<div>
 <strong>${e(d.name)}</strong>${where(d)}</div>${price(d)}</div>
-<label>实付金额（可不填）<input id="paid" type="number" step="0.01" min="0.01" max="999" placeholder="未记价" value="${d.price ?? ''}">
+<label>实付金额（可不填）<input id="paid" type="number" inputmode="decimal" step="0.01" min="0.01" max="999" placeholder="未记价" value="${d.price ?? ''}">
 </label>
 ${personal ? '<label class="line remember"><input id="remember" type="checkbox">用实付金额更新食库参考价</label><small>勾选后用于预算筛选，导出菜单或发起饭局时也会包含此价。</small>' : ''}
 <p>记下这顿后，两天内优先推荐其他菜。</p>${btn('confirm', '我吃了这份', 'Check', 'primary full')}`,
