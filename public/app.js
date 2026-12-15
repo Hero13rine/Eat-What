@@ -18,7 +18,7 @@ import {
   price,
   confirmLog,
 } from './ui.js'
-import { rank, traits, dish } from './food.js'
+import { rank, alternatives, traits, dish } from './food.js'
 import { catalog, source, isBuiltin } from './catalog.js'
 import { load, save as persist } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
@@ -62,11 +62,29 @@ function card(d, edit = false) {
       : ''
   }</article>`
 }
-const pools = () => rank(data.menu, filter, data.history, data.likes)
+const pools = (criteria = filter) =>
+  rank(data.menu, { ...criteria, daily: true }, data.history, data.likes)
+
+function searchBox(value) {
+  return `<label class="search">${icon('Search')}
+    <input type="search" aria-label="搜索菜品" maxlength="80" placeholder="试试「海棠 牛肉」" value="${e(value)}">
+    <span class="count" role="status"></span></label>`
+}
+
+function updateCount(count) {
+  $('.search .count').textContent = count + ' 项'
+}
+
+const appliedFilters = () => ({
+  hall: filter.hall,
+  max: filter.max && '¥' + filter.max + ' 以内',
+  mild: filter.mild && '避开香辣',
+  liked: filter.liked && '只看收藏',
+})
+
+
 function home() {
-  const list = pools(),
-    d = list.find((x) => x.id === selected) || list[0]
-  selected = d?.id
+  const applied = Object.entries(appliedFilters()).filter(([, value]) => value)
   const chips = [
     ['', 'Sparkles', '随便'],
     ['清淡', 'Leaf'],
@@ -80,61 +98,67 @@ function home() {
       .map(([v, i, t]) =>
         btn('tag', t || v, i, (!filter.tag && !v) || filter.tag === v ? 'active' : '', v),
       )
-      .join('')}${btn(
-      'filters',
-      '筛选',
-      'SlidersHorizontal',
-      filter.max || filter.liked || filter.hall ? 'active' : '',
-    )}</div>`,
+      .join('')}${btn('filters', '筛选', 'SlidersHorizontal', applied.length ? 'active' : '')}</div>`,
   )
-  if (filter.hall || filter.max || filter.liked)
-    html += `<div class="filters">${btn(
-      'reset',
-      [
-        filter.hall && e(filter.hall),
-        filter.max && '¥' + filter.max + ' 以内',
-        filter.liked && '只看收藏',
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      'X',
-      'accent',
-    )}</div>`
+  html += searchBox(filter.query || '')
+  if (applied.length) {
+    const chips = applied.map(([key, text]) => btn('removeFilter', e(text), 'X', 'accent', key))
+    html += `<div class="filters">${chips.join('')}</div>`
+  }
+  main.innerHTML = html + '<div id="recommendations"></div>'
+  $('.search input').oninput = (ev) => {
+    filter.query = ev.target.value
+    offset = 0
+    selected = null
+    recommendations()
+  }
+  recommendations()
+}
+
+function noMatches() {
+  if (!data.menu.length) return empty('先往食库加道菜吧', btn('add', '添加菜品', 'Plus', 'primary'))
+  if (filter.max) {
+    const options = pools({ ...filter, max: null })
+    const unknown = options.filter((d) => d.price === null).length
+    if (options.length) {
+      const message = unknown ? `${unknown} 项未标价，已按预算排除` : '符合其他条件的菜都超预算了'
+      return empty(message, btn('removeFilter', '只取消预算', 'X', 'soft', 'max'))
+    }
+  }
+  return empty('没有符合条件的菜品', btn('reset', '清空筛选', 'RefreshCw'))
+}
+
+function recommendations() {
+  const list = pools(),
+    d = list.find((x) => x.id === selected) || list[0]
+  selected = d?.id
+  const target = $('#recommendations')
+  updateCount(list.length)
   if (!d) {
-    main.innerHTML =
-      html +
-      (data.menu.length
-        ? empty(
-            filter.max ? '预算筛选只包含已标价的菜品' : '没有符合条件的菜品',
-            btn('reset', '清空筛选', 'RefreshCw'),
-          )
-        : empty('先往食库加道菜吧', btn('add', '添加菜品', 'Plus', 'primary')))
+    target.innerHTML = noMatches()
     return
   }
-  const other = list.filter((x) => x !== d)
-  const suggestions = other.length
-    ? Array.from({ length: Math.min(4, other.length) }, (_, i) => other[(i + offset) % other.length])
-    : []
+  const suggestions = alternatives(list, d, offset)
   const last = data.history.find((h) => h.d.id === d.id)
   const hint = last
     ? '上次吃是 ' + new Date(last.time).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
     : liked(d.id)
       ? '来自你的收藏'
       : ''
-  html += `<section class="hero">
+  let html = `<section class="hero">
 <div class="cover">${photo(d)}${heart(d)}</div>
 <div class="details">
 <div class="label">${icon('Sparkles', 17)} 本餐推荐</div>
 <div class="title">
 <h2>${e(d.name)}</h2>${price(d)}</div>${where(d)}<div class="tags">${d.tags.map((t) => `<span>${e(t)}</span>`).join('')}${d.price != null && d.price <= 12 ? '<span>经济实惠</span>' : ''}${hint ? `<small>${hint}</small>` : ''}</div>
-<div class="actions">${btn('next', '换一个', 'Dices', 'soft shuffle')}${btn('eat', '就吃这个', 'Utensils', 'primary')}</div>
+<div class="actions">${list.length > 1 ? btn('next', '换一个', 'Dices', 'soft shuffle') : ''}${btn('eat', '就吃这个', 'Utensils', 'primary')}</div>
 </div>
 </section>`
-  if (other.length)
+  if (suggestions.length)
     html += `<div class="row sub">
-<h2>也可以试试</h2>${other.length > 4 ? btn('more', '换一批', 'RefreshCw', 'plain') : ''}</div>
+<h2>也可以试试</h2>${list.length > 5 ? btn('more', '换一批', 'RefreshCw', 'plain') : ''}</div>
 <div class="grid">${suggestions.map((d) => card(d)).join('')}</div>`
-  main.innerHTML = html + notice()
+  target.innerHTML = html + notice()
 }
 const notice = () =>
   `<footer><a href="${source}" target="_blank" rel="noopener noreferrer">西电窗口指南 · 2026.03</a> · 图片为 AI 示意 · 价格以现场为准</footer>`
@@ -148,6 +172,8 @@ function showFilter() {
 <label>预算上限（元）<input name="max" type="number" min="0.01" max="999" step=".01" placeholder="不限 · 设预算后只选已标价的菜" value="${filter.max || ''}">
 </label>
 <label class="line">
+<input type="checkbox" name="mild" ${filter.mild ? 'checked' : ''}>避开标有「香辣」的菜</label>
+<label class="line">
 <input type="checkbox" name="liked" ${filter.liked ? 'checked' : ''}>只看我的收藏</label>
 <div class="actions">${btn('reset', '重置', 'RotateCw')}${primary('查看结果')}</div>
 </form>`,
@@ -156,11 +182,8 @@ function showFilter() {
 function library() {
   main.innerHTML =
     heading('我的食库', btn('add', '添加菜品', 'Plus', 'primary')) +
-    '<section class="tools"><label class="search">' +
-    icon('Search') +
-    '<input type="search" placeholder="搜索菜名、餐厅或窗口" value="' +
-    e(term) +
-    '"></label>' +
+    '<section class="tools">' +
+    searchBox(term) +
     btn('favorites', '我的收藏', 'Heart', onlyLikes ? 'active' : 'soft') +
     btn('manage', '管理', 'Settings2') +
     '</section><div id="results"></div>' +
@@ -172,11 +195,8 @@ function library() {
   results()
 }
 function results() {
-  const items = data.menu.filter(
-    (d) =>
-      (!onlyLikes || liked(d.id)) &&
-      [d.name, d.hall, d.stall, ...d.tags].join(' ').toLowerCase().includes(term.trim().toLowerCase()),
-  )
+  const items = rank(data.menu, { query: term, liked: onlyLikes }, [], onlyLikes ? data.likes : [])
+  updateCount(items.length)
   $('#results').innerHTML = items.length
     ? `<div class="grid">${items.map((d) => card(d, true)).join('')}</div>`
     : empty('没有找到菜品', btn('clearSearch', '查看全部', 'BookOpen'))
@@ -268,7 +288,8 @@ document.addEventListener('submit', async (ev) => {
     x = Object.fromEntries(fd)
   try {
     if (f.id === 'filter') {
-      filter = { ...x, max: x.max ? Number(x.max) : null, tag: filter.tag }
+      filter = { ...x, max: x.max ? Number(x.max) : null, tag: filter.tag, query: filter.query }
+      if (filter.mild && filter.tag === '香辣') filter.tag = ''
       offset = 0
       selected = null
     }
@@ -318,6 +339,7 @@ document.addEventListener('click', async (ev) => {
         )
       case 'tag': {
         const repeat = (filter.tag || '') === id
+        if (id === '香辣' && filter.mild) return toast('请先取消「避开香辣」')
         filter.tag = id
         offset = 0
         const items = pools().filter((d) => d.id !== selected)
@@ -326,6 +348,11 @@ document.addEventListener('click', async (ev) => {
       }
       case 'filters':
         return showFilter()
+      case 'removeFilter':
+        delete filter[id]
+        offset = 0
+        selected = null
+        break
       case 'reset':
         modal.close()
         filter = {}

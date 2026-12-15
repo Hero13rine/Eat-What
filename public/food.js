@@ -28,19 +28,70 @@ function withinBudget(d, max) {
   return max == null || (d.price != null && d.price <= max)
 }
 
+const normalize = (text) => text.normalize('NFKC').toLowerCase()
+
+function searchQuery(query = '') {
+  const words = normalize(query).split(/[\s,、]+/).filter(Boolean)
+  if (!words.length) return () => true
+  return (d) => {
+    const fields = [d.name, d.hall, d.stall, ...d.tags].map((s) => normalize(s).replace(/\s/g, ''))
+    return words.every((word) => fields.some((field) => field.includes(word)))
+  }
+}
+
+// 按本地日历轮换每个同分组，跨夏令时也只轮换一天。
+function rotateTies(list, score, now) {
+  const date = new Date(now)
+  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+  const result = []
+  for (let start = 0; start < list.length;) {
+    let end = start + 1
+    while (end < list.length && score(list[start]) === score(list[end])) end++
+    const pivot = start + (day % (end - start))
+    result.push(...list.slice(pivot, end), ...list.slice(start, pivot))
+    start = end
+  }
+  return result
+}
+
 export function rank(menu, filter, history = [], likes = [], now = Date.now()) {
   const recent = new Set(history.filter((h) => now - h.time < 48 * 3600000).map((h) => h.d.id))
   const favorites = new Set(likes)
   const score = (d) => Number(favorites.has(d.id)) - 3 * Number(recent.has(d.id))
-  return menu
+  const matches = searchQuery(filter.query)
+  const list = menu
     .filter(
       (d) =>
+        matches(d) &&
+        (!filter.mild || !d.tags.includes('香辣')) &&
         (!filter.tag || d.tags.includes(filter.tag)) &&
         (!filter.hall || d.hall === filter.hall) &&
         withinBudget(d, filter.max) &&
         (!filter.liked || favorites.has(d.id)),
     )
     .sort((a, b) => score(b) - score(a))
+  return filter.daily ? rotateTies(list, score, now) : list
+}
+
+// 只调整候选卡顺序，保留同一道菜的不同窗口。
+export function alternatives(list, selected, offset = 0) {
+  const others = list.filter((d) => d.id !== selected.id)
+  const names = new Set([selected.name])
+  const pictures = new Set([selected.pic])
+  const distinct = []
+  const repeats = []
+  for (let i = 0; i < others.length; i++) {
+    const d = others[(i + offset) % others.length]
+    if (names.has(d.name) || (d.pic >= 0 && pictures.has(d.pic))) {
+      repeats.push(d)
+    } else {
+      distinct.push(d)
+      names.add(d.name)
+      pictures.add(d.pic)
+    }
+    if (distinct.length === 4) break
+  }
+  return distinct.concat(repeats).slice(0, 4)
 }
 
 function pick(options, p) {
