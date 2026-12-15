@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+# 检查目标引用，覆盖从任意分支发出的 refspec、强推和删除。
+while read -r local_ref local_oid remote_ref remote_oid; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo 'Eat What: 不允许直接推送或删除远端 main。请推送任务分支并通过 PR 合并。' >&2
+    exit 1
+  fi
+done

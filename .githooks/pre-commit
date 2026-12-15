@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+if [ "$(git symbolic-ref --quiet HEAD || true)" = refs/heads/main ]; then
+  echo 'Eat What: main 只接收 PR 合并。请切换到任务分支。' >&2
+  exit 1
+fi

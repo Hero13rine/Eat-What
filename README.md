@@ -40,3 +40,9 @@ npm start
 | `tests/`                        | Node 内置测试，覆盖数据、算法和接口          |
 
 提交前运行 `npm test` 与 `git diff --check`。图标来自 Lucide，许可见 [Lucide-LICENSE](Lucide-LICENSE)。
+
+## 协作开发
+
+按任务开短分支。Codex 负责[开发与验证](AGENTS.md)，Gemini 负责[设计、审查和教学](GEMINI.md)。日常小改动由开发者自测，高风险改动合并前独立审查。
+
+新克隆先检查已有钩子，再运行 `sh scripts/main-guard.sh install` 和 `sh scripts/main-guard.sh check`。跨会话时可用[交接模板](docs/agents/task.md)。
