@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict'
+import { catalog } from '../public/catalog.js'
+import { withBrowser } from './browser.js'
+
+async function firstScreen(page) {
+  const blocked = await page.evaluate((count) => {
+    const $ = (s) => document.querySelector(s)
+    const issues = []
+    for (let i = 0; i < count; i++) {
+      const bottom = $('[data-a=eat]').getBoundingClientRect().bottom
+      if (bottom > $('nav').getBoundingClientRect().top || document.body.scrollWidth > innerWidth)
+        issues.push($('.title h2').textContent)
+      $('[data-a=next]').click()
+    }
+    return issues
+  }, catalog.length)
+  assert.deepEqual(blocked, [])
+  const y = await page.evaluate(() => {
+    const box = document.querySelector('.cover').getBoundingClientRect()
+    return box.top + box.height / 2
+  })
+  await page.touch(225, y, -110)
+  assert.equal(await page.text('.position'), '2 / ' + catalog.length)
+  await page.touch(97, y, 110)
+  assert.equal(await page.text('.position'), '1 / ' + catalog.length)
+  await page.tap('.districts .around')
+  await page.tap('.map-tag[data-hall="竹园餐厅"]')
+  await page.tap('.picked [data-a=visit]')
+  assert.match(await page.text('.details .where'), /竹园餐厅/)
+}
+
+// 模拟键盘只改变可见视口的情况。在真实 Safari 上仍需复核键盘和安全区。
+function fakeViewport() {
+  const viewport = Object.assign(new EventTarget(), { height: innerHeight, scale: 1, offsetTop: 0 })
+  Object.defineProperty(window, 'visualViewport', { value: viewport })
+}
+
+async function keyboard(page) {
+  await page.tap('a[href="#menu"]')
+  await page.tap('.tools [data-a=batchPrice]')
+  await page.evaluate(() => {
+    document.querySelector('.price-row:nth-child(4) input').focus()
+    visualViewport.height = innerHeight - 286
+    visualViewport.dispatchEvent(new Event('resize'))
+  })
+  await page.until(() => {
+    const input = document.activeElement.getBoundingClientRect()
+    const list = document.querySelector('.price-list').getBoundingClientRect()
+    const save = document.querySelector('#prices .primary').getBoundingClientRect()
+    return input.top >= list.top && input.bottom <= list.bottom && save.bottom <= visualViewport.height
+  })
+  await page.evaluate(() => {
+    document.activeElement.blur()
+    visualViewport.height = innerHeight
+    visualViewport.dispatchEvent(new Event('resize'))
+  })
+  await page.tap('dialog .close')
+  await page.tap('a[href="#home"]')
+}
+
+async function chooseMeal(page) {
+  await page.tap('.search-toggle')
+  await page.fill('.search input', '3号')
+  assert.equal(await page.text('.count'), '1 项')
+  await page.fill('.search input', '老综排骨')
+  await page.tap('.empty [data-a=removeFilter]')
+  await page.visible('.title h2')
+  assert.equal(await page.text('.title h2'), '排骨饭')
+  await page.tap('[data-a=filters]')
+  await page.tap('[data-a=budget][data-id="10"]')
+  await page.tap('#filter .primary')
+  await page.visible('#prices')
+  await page.fill('.price-row input', '9.5')
+  await page.tap('#prices .primary')
+  await page.tap('[data-a=eat]')
+  await page.visible('#paid')
+  assert.equal(await page.evaluate(() => document.querySelector('#paid').value), '')
+  await page.fill('#paid', '8.8')
+  await page.tap('[data-a=confirm]')
+  await page.tap('a[href="#history"]')
+  await page.visible('.payment')
+  assert.match(await page.text('.spending'), /8\.80/)
+  const reference = await page.evaluate(() => {
+    const { menu, history } = JSON.parse(localStorage.getItem('eat-what:v4'))
+    return menu.find((d) => d.id === history[0].d.id).price
+  })
+  assert.equal(reference, 9.5)
+}
+
+async function join(page, name) {
+  await page.visible('#member')
+  await page.fill('#member [name=name]', name)
+  await page.tap('#member .primary')
+  await page.visible('#plans .hall')
+}
+
+async function mealTogether(host, open, base) {
+  await host.tap('a[href="#group"]')
+  await host.tap('[data-a=create]')
+  await join(host, '小橘')
+  await host.tap('[data-a=invite]')
+  await host.visible('dialog input[readonly]')
+  const link = await host.evaluate(() => document.querySelector('dialog input[readonly]').value)
+  assert.ok(link.startsWith(base + '#group/'))
+  await host.tap('dialog .close')
+  const guest = await open(1280, 850, { hash: new URL(link).hash })
+  await join(guest, '小葱')
+  await host.until(() => document.querySelectorAll('#plans .record').length === 2)
+  const first = await host.text('#plans .hall')
+  await guest.tap('[data-a=plan]')
+  await host.until((hall) => document.querySelector('#plans .hall').textContent !== hall, first)
+  assert.equal(await host.text('#plans .hall'), await guest.text('#plans .hall'))
+  await guest.tap('[data-a=roomMenu]')
+  await guest.tap('#merge .primary')
+  await guest.until(() => !document.querySelector('dialog').open)
+  const saved = await guest.evaluate(() => JSON.parse(localStorage.getItem('eat-what:v4')))
+  assert.equal(saved.menu.find((d) => d.name === '排骨饭').price, 9.5)
+  assert.equal(saved.history.length, 0)
+  await guest.tap('[data-a=leave]')
+  await host.until(() => document.querySelectorAll('#plans .record').length === 1)
+}
+
+await withBrowser(async (open, base) => {
+  const small = await open(320, 568, { init: fakeViewport })
+  await firstScreen(small)
+  await keyboard(small)
+  await chooseMeal(small)
+  const phone = await open(390, 844)
+  await firstScreen(phone)
+  await chooseMeal(phone)
+  console.log('通过 320 / 390 手机首屏、滑动、地图、模拟键盘、搜索、预算和实付')
+  await mealTogether(phone, open, base)
+  console.log('通过 /eat/ 双会话邀请、同步、换餐厅、补参考价和退出')
+})

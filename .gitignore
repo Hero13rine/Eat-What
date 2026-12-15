@@ -12,3 +12,5 @@ coverage/
 
 *.sqlite
 *.sqlite-*
+
+.eat-browser-*/

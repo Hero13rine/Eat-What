@@ -51,6 +51,12 @@ npm start
 
 提交前运行 `npm test` 与 `git diff --check`。图标来自 Lucide，许可见 [Lucide-LICENSE](Lucide-LICENSE)。
 
+## 可选的界面测试
+
+`npm run test:ui` 使用本机 Chrome，在临时的浏览器配置和本机端口上模拟 `/eat/` 部署。macOS 默认查找应用程序目录的 Google Chrome，其他环境默认执行 `google-chrome`。可用环境变量 `CHROME_BIN` 指定可执行文件。无需安装 npm 包。
+
+测试覆盖 320 和 390 像素宽的首屏、触控换菜、地图选点、搜索、键盘遮挡、预算和实付。手机与桌面使用两个独立会话，检查邀请、修改方案、补价及退出。脚本关闭后清理临时目录。上线前仍需在 iPhone Safari 复核软键盘、边缘返回和安全区。
+
 ## 协作开发
 
 按任务开短分支。Codex 负责[开发与验证](AGENTS.md)，Gemini 负责[设计、审查和教学](GEMINI.md)。日常小改动由开发者自测，高风险改动合并前独立审查。
