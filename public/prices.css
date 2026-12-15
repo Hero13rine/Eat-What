@@ -336,12 +336,3 @@ button:disabled {
   font-weight: 400;
   color: var(--muted);
 }
-.room-tools {
-  display: flex;
-  justify-content: center;
-  margin-top: 15px;
-}
-.room-tools button {
-  min-height: 44px;
-  color: var(--accent);
-}

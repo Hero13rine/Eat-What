@@ -1,0 +1,306 @@
+.room-tools {
+  display: flex;
+  justify-content: center;
+  margin-top: 15px;
+}
+.room-tools button {
+  min-height: 44px;
+  color: var(--accent);
+}
+.party {
+  text-align: center;
+  padding: 42px 26px 30px;
+  background: radial-gradient(ellipse at 47% 0%, #fff1d7, #fffaf0 46%, #fff 82%);
+}
+.pair {
+  display: block;
+  width: min(302px, 75%);
+  margin: 0 auto 22px;
+}
+.party h2 {
+  font-size: 27px;
+  letter-spacing: -.6px;
+}
+.party p {
+  margin: 11px 0;
+}
+.menu-coverage {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  min-height: 42px;
+}
+.menu-coverage .plain {
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 600;
+  min-height: 42px;
+}
+.menu-coverage svg {
+  width: 15px;
+}
+.party .inline {
+  flex-wrap: wrap;
+}
+.party .primary {
+  min-width: 200px;
+}
+.party footer {
+  max-width: 432px;
+  margin: 22px auto 0;
+}
+.room {
+  align-items: start;
+}
+.member-header {
+  gap: 8px;
+}
+.member-header > div {
+  flex: 1;
+  min-width: 0;
+}
+.member-header button {
+  font-size: 14px;
+  min-height: 42px;
+  min-width: 42px;
+}
+.member-header [data-a='editMember'] {
+  display: none;
+  color: var(--accent);
+}
+.room-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.room-fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+#sync:not(:empty),
+#member-hint {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+#sync:not(:empty) {
+  background: #fff0d9;
+  padding: 11px 15px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+}
+#member-hint.warn,
+#sync:not(:empty) {
+  color: #9c4216;
+}
+#plans .row .muted {
+  margin: 0;
+}
+.shared-hall {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px;
+  margin-top: 18px;
+  background: linear-gradient(105deg, #ffedd4, #fff6e6);
+  border-radius: 17px;
+}
+.shared-hall .stamp {
+  width: 52px;
+  height: 52px;
+}
+.shared-hall p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: #784a2a;
+}
+.picks {
+  max-height: max(205px, 45dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.picks .record:last-child {
+  padding-bottom: 8px;
+}
+.no-plan h3 {
+  font-size: 17px;
+  margin-top: 15px;
+}
+.no-plan p,
+.waiting-people,
+.no-plan ul {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+.no-plan ul {
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.no-plan li + li {
+  margin-top: 6px;
+}
+.no-plan strong {
+  color: var(--ink);
+  font-size: inherit;
+}
+.room-tools + footer {
+  margin-top: 4px;
+}
+@media (max-width: 740px) {
+  .party {
+    padding: 30px 18px 24px;
+  }
+  .party h2 {
+    font-size: 23px;
+  }
+  .pair {
+    width: min(244px, 82%);
+    margin-bottom: 16px;
+  }
+  .party p {
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+  .party .inline {
+    margin-top: 13px;
+    gap: 8px;
+  }
+  .party .primary {
+    min-width: 130px;
+    height: 49px;
+  }
+  .party .primary:only-child {
+    width: min(100%, 275px);
+  }
+  .party footer {
+    font-size: 12px;
+    margin-top: 20px;
+  }
+  .room {
+    align-items: stretch;
+    gap: 12px;
+  }
+  #profile.joined {
+    padding: 11px 15px;
+    border-radius: 17px;
+  }
+  #profile.joined:not(.editing) #member {
+    display: none;
+  }
+  #profile.joined h2 {
+    font-size: 16px;
+  }
+  #profile.joined .muted {
+    margin-top: 2px;
+  }
+  .member-header [data-a='editMember'] {
+    display: inline-flex;
+  }
+  .member-header {
+    gap: 4px;
+  }
+  .room-fields input,
+  .room-fields select {
+    padding-inline: 10px;
+  }
+  #member .primary {
+    height: 48px;
+  }
+  #member-hint {
+    font-size: 12px;
+  }
+  .shared-hall {
+    margin-top: 12px;
+    padding: 11px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .shared-hall .stamp {
+    width: 44px;
+    height: 44px;
+  }
+  .shared-hall h3 {
+    font-size: 19px;
+  }
+  .shared-hall p {
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  #plans .actions {
+    margin-top: 12px;
+  }
+  #plans .actions button {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .picks .record {
+    padding: 12px 0;
+  }
+  .waiting-people {
+    font-size: 14px;
+  }
+}
+@media (max-width: 367px), (max-width: 740px) and (max-height: 650px) {
+  .party {
+    padding: 18px 13px;
+  }
+  .pair {
+    max-width: 185px;
+    margin-bottom: 9px;
+  }
+  .party p,
+  .menu-coverage,
+  .menu-coverage .plain {
+    font-size: 13px;
+    margin: 6px 0 0;
+  }
+  .party footer {
+    margin-top: 12px;
+  }
+  .party .inline button {
+    font-size: 14px;
+    min-width: 0;
+  }
+  .room .panel,
+  #profile.joined {
+    padding: 10px 12px;
+    border-radius: 16px;
+  }
+  .room-fields {
+    gap: 8px;
+  }
+  #member {
+    font-size: 14px;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .room h2 {
+    font-size: 18px;
+  }
+  .shared-hall {
+    margin-top: 9px;
+    padding: 8px;
+  }
+  .shared-hall .stamp {
+    width: 38px;
+    height: 38px;
+  }
+  .picks .record {
+    padding: 8px 0;
+  }
+  .picks .record .photo {
+    width: 42px;
+    height: 42px;
+  }
+  #plans .actions {
+    margin-top: 7px;
+  }
+  #plans .actions button {
+    font-size: 14px;
+  }
+}

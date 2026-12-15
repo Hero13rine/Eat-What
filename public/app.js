@@ -268,7 +268,12 @@ function render() {
   }
   nav.style.setProperty('--tab', Object.keys(pages).indexOf(page))
   renderPlace()
-  const renderPage = { home, menu: library, history: () => historyPage(data.history), group: groupPage }
+  const renderPage = {
+    home,
+    menu: library,
+    history: () => historyPage(data.history),
+    group: () => groupPage(data.menu),
+  }
   renderPage[page]()
 }
 function showMap() {
@@ -396,6 +401,7 @@ document.addEventListener('click', async (ev) => {
         break
       case 'batchPrice':
         if (page === 'menu') return priceSheet(libraryItems())
+        if (page === 'group') return priceSheet(data.menu)
         return priceSheet(pools({ ...filter, max: null }), filter.max)
       case 'setPrice':
         return editPrice(data.menu.find((d) => d.id === id))

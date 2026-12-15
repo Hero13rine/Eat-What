@@ -687,7 +687,6 @@ p {
 }
 .hall {
   color: var(--accent);
-  margin-top: 26px;
 }
 .panel .actions {
   margin-top: 18px;
