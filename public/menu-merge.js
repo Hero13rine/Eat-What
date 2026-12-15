@@ -1,4 +1,4 @@
-import { dish } from './food.js'
+import { dish, rank } from './food.js'
 
 // 同名的不同窗口仍是不同选项。只统一全半角、大小写和连续空白。
 export function menuKey({ hall, stall, name }) {
@@ -8,6 +8,11 @@ export function menuKey({ hall, stall, name }) {
 
 export function exportItems(menu) {
   return menu.map(({ hall, stall, name, price, tags }) => ({ hall, stall, name, price, tags }))
+}
+
+// 排序只影响同分餐厅的先后。发出请求前丢弃额外字段和本机菜品编号。
+export function roomSnapshot(menu, preferred) {
+  return rank(menu, { preferred }).map((item, index) => dish({ ...item, id: 'room-' + index }))
 }
 
 function localIndex(menu) {

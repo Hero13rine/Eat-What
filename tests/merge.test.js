@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { guide } from '../public/catalog.js'
-import { exportItems, compareMenus, mergeMenu } from '../public/menu-merge.js'
+import { exportItems, compareMenus, mergeMenu, roomSnapshot } from '../public/menu-merge.js'
 
 const [a, b, c] = guide
 const menu = [a, { ...b, price: 11.5 }]
@@ -70,4 +70,16 @@ test('菜单导出只含五个公开字段，输入异常和超出限制时整�
   for (const value of [null, [], [a, {}], [{ ...a, price: -1 }], Array(301).fill(a)]) {
     assert.throws(() => compareMenus(menu, value))
   }
+})
+
+test('饭局只发送公开字段和临时编号，常去餐厅在前，仍能按同名窗口比价', () => {
+  const mine = { ...a, id: 'local-dish', note: '私人备注', paid: 25, liked: true }
+  const snapshot = roomSnapshot([mine, menu[1]], [b.hall])
+  assert.deepEqual(snapshot, [
+    { ...menu[1], id: 'room-0' },
+    { ...a, id: 'room-1' },
+  ])
+  assert.deepEqual(compareMenus(menu, snapshot), { changes: [], ambiguous: 0 })
+  assert.equal(mine.id, 'local-dish')
+  assert.equal(mine.note, '私人备注')
 })

@@ -1,7 +1,7 @@
 import { $, main, modal, e, uid, btn, empty, toast, confirmLog } from './ui.js'
 import { compareDialog } from './exchange.js'
-import { menuKey } from './menu-merge.js'
-import { match, rank } from './food.js'
+import { menuKey, roomSnapshot } from './menu-merge.js'
+import { match } from './food.js'
 import { lobby, roomPage, showMember, showPlans, invite } from './group-view.js'
 
 let active
@@ -205,8 +205,7 @@ export async function roomAction(a, b, menu, preferred) {
     case 'create': {
       if (!menu.length) return toast('先去食库加道菜吧')
       b.disabled = true
-      // 通过菜单顺序处理平分，不发送个人收藏、就餐史或坐标。
-      const result = await api('', { menu: rank(menu, { preferred }) })
+      const result = await api('', { menu: roomSnapshot(menu, preferred) })
       if (b.isConnected) location.hash = 'group/' + result.id
       return
     }
