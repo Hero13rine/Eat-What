@@ -22,3 +22,8 @@ export function nearest({ latitude, longitude, accuracy }) {
   if (sorted[0].meters > 2000) throw Error('距离南校区较远，请手选餐厅')
   return sorted
 }
+
+// 校园尺度的局部等距近似。与 campus.svg 的 1000 × 960 画布共用西北原点，北向上。
+export function project(lat, lon) {
+  return [(lon - 108.823) * 80000, (34.13365 - lat) * 96500]
+}

@@ -292,20 +292,12 @@ dialog {
 .card {
   position: relative;
 }
-.photo,
-.placeholder {
+.photo {
   display: block;
   width: 100%;
   object-fit: cover;
 }
-.placeholder {
-  display: grid;
-  place-items: center;
-  background: #f6ede1;
-  color: #bf895b;
-}
-.cover .photo,
-.cover .placeholder {
+.cover .photo {
   height: 100%;
   position: absolute;
   inset: 0;
@@ -471,8 +463,7 @@ footer,
   text-align: left;
   white-space: normal;
 }
-.tile .photo,
-.tile .placeholder {
+.tile .photo {
   aspect-ratio: 1.73;
   height: auto;
 }
@@ -641,14 +632,13 @@ p {
 .record + .record {
   border-top: 1px solid var(--line);
 }
-.record .photo,
-.record .placeholder {
+.record .photo {
   width: 66px;
   height: 62px;
   border-radius: 13px;
   flex: none;
 }
-.record div:not(.placeholder) {
+.record div {
   flex: 1;
   overflow-wrap: anywhere;
 }
@@ -900,8 +890,7 @@ p {
     right: 8px;
     top: 8px;
   }
-  .tile .photo,
-  .tile .placeholder {
+  .tile .photo {
     aspect-ratio: 1.38;
   }
   .tools {
@@ -928,8 +917,7 @@ p {
   select {
     font-size: 16px;
   }
-  .record .photo,
-  .record .placeholder {
+  .record .photo {
     width: 46px;
     height: 46px;
   }
@@ -1064,10 +1052,6 @@ p {
   margin-left: auto;
   color: var(--ink);
 }
-.distances {
-  display: grid;
-  gap: 10px;
-}
 .details .tags {
   margin-bottom: 0;
 }
@@ -1115,4 +1099,7 @@ form .choices label:not(.line) {
   #recommendations {
     margin-top: 10px;
   }
+}
+#dialog-title:focus {
+  outline: none;
 }

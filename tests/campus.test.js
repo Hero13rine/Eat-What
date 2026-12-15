@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { catalog, additions, attribution, sources, guide } from '../public/catalog.js'
-import { usual, nearest, places } from '../public/places.js'
+import { usual, nearest, places, project } from '../public/places.js'
 import { dish, rank, match } from '../public/food.js'
 import { upgrade } from '../public/store.js'
 
@@ -59,4 +59,19 @@ test('饭局同分时常去餐厅在前，不越过成员偏好、预算或低�
   assert.deepEqual(match(menu, [{ ...member, max: 10 }]), [])
   const priced = menu.map((d, i) => ({ ...d, price: 12 - i }))
   assert.equal(match(priced, [member])[0].hall, '海棠餐厅')
+})
+
+test('五个餐厅的投影中心与手绘底图相合，东北方向映射正确', () => {
+  const expected = {
+    竹园: [836, 525],
+    老综: [779, 436],
+    新综: [690, 388],
+    海棠: [520, 240],
+    丁香: [144, 822],
+  }
+  for (const { lat, lon, label } of places) {
+    assert.deepEqual(project(lat, lon).map(Math.round), expected[label])
+  }
+  assert.deepEqual(project(34.1303084, 108.8327917).map(Math.round), [783, 322])
+  assert.deepEqual(project(34.13365, 108.823), [0, 0])
 })

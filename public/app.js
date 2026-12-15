@@ -21,7 +21,8 @@ import {
 import { rank, alternatives, traits, dish } from './food.js'
 import { catalog, isBuiltin } from './catalog.js'
 import { places } from './places.js'
-import { quickPlaces, preferences, locationDialog } from './location.js'
+import { quickPlaces, preferences } from './location.js'
+import { locationDialog } from './map.js'
 import { editPrice, reference, provenance } from './reference.js'
 import { load, save as persist } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
@@ -275,6 +276,11 @@ function render() {
   renderPlace()
   ;({ home, menu: library, history: historyPage, group: groupPage })[page]()
 }
+function showMap() {
+  const active = filter.hall || current()?.hall || data.preferred[0]
+  locationDialog(active, pools({ ...filter, hall: '' }))
+}
+
 function route() {
   stopRoom()
   modal.close()
@@ -283,6 +289,10 @@ function route() {
 
   render()
   window.scrollTo(0, 0)
+  if (k === 'map') {
+    window.history.replaceState(null, '', '#home')
+    showMap()
+  }
   if (page === 'group' && /^[a-f0-9]{32}$/.test(id)) loadRoom(id)
 }
 modal.onclose = () => {
@@ -352,7 +362,7 @@ document.addEventListener('click', async (ev) => {
   try {
     switch (a) {
       case 'location':
-        return locationDialog()
+        return showMap()
       case 'preferences':
         return preferences(data)
       case 'visit':

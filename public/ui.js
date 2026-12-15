@@ -31,15 +31,19 @@ function toast(msg) {
   clearTimeout(timer)
   timer = setTimeout(() => t.classList.remove('on'), 2400)
 }
-function dialog(title, html) {
-  modal.innerHTML = `<div class="row">
-<h2>${title}</h2>${action('close', icon('X', 22), 'close')}</div>${html}`
+function dialog(title, html, className = '') {
+  modal.className = className
+  modal.setAttribute('aria-labelledby', 'dialog-title')
+  modal.innerHTML = `<div class="row dialog-head">
+<h2 id="dialog-title" tabindex="-1" autofocus>${title}</h2>${action('close', icon('X', 22), 'close')}</div>${html}`
   modal.querySelector('.close').ariaLabel = '关闭'
   if (!modal.open) modal.showModal()
+  else modal.querySelector('#dialog-title').focus({ preventScroll: true })
+  modal.scrollTop = 0
 }
 function photo(d) {
   return d.pic < 0
-    ? `<div class="placeholder">${icon('CookingPot', 54)}</div>`
+    ? '<img class="photo waiting" src="images/waiting.webp" alt="实拍待补">'
     : `<img class="photo" src="images/${d.pic}.webp" alt="${e(d.name)}">`
 }
 const where = (d) =>
