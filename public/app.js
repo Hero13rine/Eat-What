@@ -52,13 +52,18 @@ const pools = (criteria = filter) =>
 
 function searchBox(value) {
   return `<label class="search">${icon('Search')}
-    <input type="search" autocomplete="off" enterkeyhint="search" aria-label="搜索菜品" maxlength="80" placeholder="试试「老综 排骨」" value="${e(value)}">
+    <input type="search" autocomplete="off" enterkeyhint="search" aria-label="搜索菜品" maxlength="80" placeholder="搜老综排骨" value="${e(value)}">
     <span class="count" role="status"></span></label>`
 }
 
 function bindSearch(onInput) {
   const input = $('.search input')
-  input.oninput = () => onInput(input.value)
+  let previous = input.value
+  input.oninput = input.oncompositionend = (ev) => {
+    if (ev.isComposing || previous === input.value) return
+    previous = input.value
+    onInput(input.value)
+  }
   input.onkeydown = (ev) => {
     if (ev.key === 'Enter' && !ev.isComposing) input.blur()
   }
@@ -131,6 +136,15 @@ function noMatches() {
       const remove = btn('removeFilter', '只取消预算', 'X', 'soft', 'max')
       const tip = unknown ? `<p>${unknown} 项未标价，已按预算排除</p>` : ''
       return empty(message, tip + `<div class="inline">${remove}${fill}</div>`)
+    }
+  }
+  if (filter.hall && filter.query) {
+    const other = pools({ ...filter, hall: '' })
+    if (other.length) {
+      return empty(
+        `${e(filter.hall)}里没找到，其他地点有 ${other.length} 项`,
+        btn('removeFilter', '搜全部地点', 'MapPin', 'soft', 'hall'),
+      )
     }
   }
   return empty('没有符合条件的菜品', btn('reset', '清空筛选', 'RefreshCw'))

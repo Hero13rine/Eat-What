@@ -113,8 +113,26 @@ h2 {
   color: var(--accent);
   border-color: #f4c29e;
 }
-.home-controls .search {
-  margin-top: 10px;
+/* 搜索框就地替换标题，展开键盘前后餐厅和操作按钮的位置保持稳定。 */
+.home-controls.expanded h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.home-controls.expanded .search {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 9px;
+  height: 40px;
+}
+.home-controls .search input {
+  padding-inline: 5px;
+}
+.home-controls .count {
+  font-size: 12px;
 }
 .home-controls:not(.expanded) .search {
   display: none;
@@ -410,6 +428,9 @@ form .actions {
   }
   .tools-head .soft {
     padding: 0 8px;
+  }
+  .home-controls .search svg {
+    display: none;
   }
   .chips {
     gap: 4px;

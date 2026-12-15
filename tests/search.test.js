@@ -48,3 +48,42 @@ test('候选卡优先展示不同菜，同一道菜仍能找到其他窗口', ()
   assert.deepEqual(alternatives([beef], beef), [])
   assert.deepEqual(alternatives([beef, rice, bun], beef, 1), [bun, rice])
 })
+
+test('手机连写餐厅简称、楼层和菜名，顺序和全半角不影响结果', () => {
+  const names = (query) => rank(catalog, { query }).map((d) => d.name)
+  assert.deepEqual(names('老综排骨'), ['排骨饭'])
+  assert.deepEqual(names('排骨老综合楼２层'), ['排骨饭'])
+  assert.deepEqual(names('竹园3楼牛肉拉面'), ['牛肉拉面'])
+  assert.deepEqual(names('竹园食堂2F 28号'), ['羊杂面'])
+  assert.deepEqual(names('竹园食堂2F28号'), ['羊杂面'])
+  const upstairs = { ...beef, stall: '12楼 13号' }
+  assert.deepEqual(rank([upstairs], { query: '2楼' }), [])
+  assert.deepEqual(rank([upstairs], { query: '12楼' }), [upstairs])
+  assert.deepEqual(names('海棠餐厅二楼１３号窗口'), ['兰州牛肉拉面'])
+  assert.deepEqual(names('竹园二楼牛肉拉面'), [])
+  assert.deepEqual(names('老综新综'), [])
+})
+
+test('查窗口号不会匹配尾号，范围窗口包含两端及中间号', () => {
+  const hits = (query) => rank(catalog, { query })
+  assert.deepEqual(hits('3号').map((d) => d.stall), ['三楼 3 号窗口'])
+  assert.deepEqual(hits('13 号'), [beef])
+  assert.deepEqual(hits('海棠一楼3号'), [])
+  for (const number of [6, 7, 8, 9]) {
+    assert.deepEqual(hits('竹园' + number + '号').map((d) => d.name), ['明厨优选'])
+  }
+  assert.deepEqual(hits('竹园10号').map((d) => d.name), ['石锅菜'])
+  assert.deepEqual(hits('丁香 一楼 9号').map((d) => d.name), ['快餐套餐'])
+  assert.deepEqual(hits('丁香一楼20号窗口').map((d) => d.name), ['广东肠粉', '广东粿条', '米粉'])
+  assert.deepEqual(hits('丁香二楼20号窗口').map((d) => d.name), ['牛肉拉面'])
+  assert.deepEqual(hits('丁香二楼19号'), [])
+})
+
+test('连写搜索可以与预算、收藏、地点和避辣叠加，未知价仍然排除', () => {
+  const price = { ...spicy, price: 11 }
+  const filter = { query: '海棠2楼4号大盘鸡', liked: true, max: 11 }
+  assert.deepEqual(rank([price], filter, [], [price.id]), [price])
+  assert.deepEqual(rank([spicy], filter, [], [price.id]), [])
+  assert.deepEqual(rank([price], { ...filter, mild: true }, [], [price.id]), [])
+  assert.deepEqual(rank([price], { ...filter, hall: '竹园餐厅' }, [], [price.id]), [])
+})

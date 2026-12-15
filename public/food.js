@@ -1,3 +1,5 @@
+import { searchQuery } from './search.js'
+
 export const traits = ['清淡', '香辣', '高蛋白', '米饭', '面食', '小吃']
 export const cleanText = (s, n = 28) => (typeof s === 'string' && s.trim().length <= n ? s.trim() : '')
 export const amount = (price) =>
@@ -26,17 +28,6 @@ export function dish(input) {
 
 export function withinBudget(d, max) {
   return max == null || (d.price != null && d.price <= max)
-}
-
-const normalize = (text) => text.normalize('NFKC').toLowerCase()
-
-function searchQuery(query = '') {
-  const words = normalize(query).split(/[\s,、]+/).filter(Boolean)
-  if (!words.length) return () => true
-  return (d) => {
-    const fields = [d.name, d.hall, d.stall, ...d.tags].map((s) => normalize(s).replace(/\s/g, ''))
-    return words.every((word) => fields.some((field) => field.includes(word)))
-  }
 }
 
 // 按本地日历轮换每个同分组，跨夏令时也只轮换一天。
