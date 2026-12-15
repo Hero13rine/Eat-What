@@ -69,3 +69,18 @@ test('无法读取或记录损坏时展示只读食库，不覆盖原始数据',
     assert.equal(storage.getItem('eat-what:v4'), raw)
   }
 })
+
+test('异常日期或重复编号不能导致记录页面崩溃或误删多条，原快照保留', () => {
+  const storage = memory()
+  const data = openProfile(() => storage).data
+  const record = { id: 'r1', time: 1000, d: guide[0] }
+  for (const history of [[{ ...record, time: 1e45 }], [record, { ...record, time: 2000 }]]) {
+    const raw = JSON.stringify({ ...data, history })
+    storage.setItem('eat-what:v4', raw)
+    const profile = openProfile(() => storage)
+    assert.ok(profile.warning)
+    assert.deepEqual(profile.data.history, [])
+    assert.throws(() => profile.save({ history: [] }))
+    assert.equal(storage.getItem('eat-what:v4'), raw)
+  }
+})

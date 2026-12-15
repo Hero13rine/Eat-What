@@ -14,6 +14,8 @@ test('个人筛选同时满足预算、地点和收藏', () => {
 })
 test('两天内吃过的菜降权，48 小时后恢复', () => {
   const h = [{ time: 1, d: chicken }]
+  assert.equal(rank(samples, {}, h, ['s0'], 0)[0], chicken)
+  assert.equal(rank(samples, {}, h, ['s0'], 1)[0], noodles)
   assert.equal(rank(samples, {}, h, ['s0'], 2)[0], noodles)
   assert.equal(rank(samples, {}, h, ['s0'], 48 * 3600000 + 1)[0], chicken)
 })

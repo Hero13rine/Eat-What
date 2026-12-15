@@ -161,7 +161,8 @@ function recommendations(direction = 0) {
     return
   }
   const suggestions = alternatives(list, d, offset)
-  const last = data.history.find((h) => h.d.id === d.id)
+  const now = Date.now()
+  const last = data.history.find((h) => h.d.id === d.id && h.time <= now)
   const index = list.indexOf(d)
   let html = hero(d, {
     liked: liked(d.id),

@@ -48,9 +48,12 @@ function verify(data) {
   )
     throw Error('本地数据格式异常')
   for (const item of data.menu) dish(item)
-  for (const record of data.history) {
-    if (!Number.isFinite(record.time) || typeof record.id !== 'string') throw Error('记录格式异常')
-    dish(record.d)
+  const recordIds = new Set()
+  for (const { id, time, d } of data.history) {
+    if (typeof id !== 'string' || !id || recordIds.has(id)) throw Error('记录编号异常')
+    if (!Number.isFinite(time) || Number.isNaN(new Date(time).getTime())) throw Error('记录时间异常')
+    recordIds.add(id)
+    dish(d)
   }
 }
 
