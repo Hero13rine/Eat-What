@@ -246,7 +246,6 @@ h2 {
 .where {
   font-size: 14px;
   gap: 5px;
-  overflow-wrap: anywhere;
 }
 .tags {
   min-height: 25px;
@@ -402,6 +401,7 @@ dialog {
   inset: -18px 50px 0 0;
 }
 .typing dialog {
+  max-height: calc(var(--visible-height) - var(--top) - 8px);
   padding-bottom: 15px;
 }
 form {

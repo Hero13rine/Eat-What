@@ -79,19 +79,41 @@ export function dragSheet(modal) {
   head.onlostpointercapture = head.onpointercancel = reset
 }
 
+// 键盘打开后，浏览器可能只平移了页面，补价列表自身仍停留在原处。
+function revealField(field, viewport) {
+  if (document.activeElement !== field) return
+  const scroller = field.closest('.price-list, dialog')
+  const box = scroller?.getBoundingClientRect()
+  const top = Math.max(box?.top ?? 0, viewport.offsetTop)
+  const bottom = Math.min(box?.bottom ?? Infinity, viewport.offsetTop + viewport.height)
+  const rect = field.getBoundingClientRect()
+  if (rect.top >= top + 6 && rect.bottom <= bottom - 6) return
+  const offset = (rect.top + rect.bottom - top - bottom) / 2
+  if (scroller) scroller.scrollTop += offset
+  else window.scrollBy(0, offset)
+}
+
 // iOS 键盘有时只缩小 visualViewport，布局视口和 dvh 仍保持不变。
 export function followKeyboard() {
   const viewport = window.visualViewport
   if (!viewport) return
-  function update() {
-    const typing = document.activeElement?.matches('input, select, textarea')
+  let frame
+  function update(event) {
+    const field = document.activeElement
+    const typing = field?.matches('input, select, textarea')
     const gap = innerHeight - viewport.height - viewport.offsetTop
     const inset = typing && viewport.scale === 1 && gap > 100 ? gap : 0
-    document.documentElement.style.setProperty('--keyboard', inset + 'px')
+    const style = document.documentElement.style
+    style.setProperty('--keyboard', inset + 'px')
+    style.setProperty('--visible-height', viewport.height + 'px')
     document.body.classList.toggle('typing', inset > 0)
+    // 只在键盘改变可见高度或切换输入框时纠偏，允许手动滚到其他内容。
+    if (event?.type === 'scroll') return
+    cancelAnimationFrame(frame)
+    if (inset) frame = requestAnimationFrame(() => revealField(field, viewport))
   }
   viewport.addEventListener('resize', update)
   viewport.addEventListener('scroll', update)
   document.addEventListener('focusin', update)
-  document.addEventListener('focusout', () => requestAnimationFrame(update))
+  document.addEventListener('focusout', () => requestAnimationFrame(() => update()))
 }

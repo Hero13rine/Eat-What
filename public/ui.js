@@ -53,7 +53,7 @@ function photo(d, lazy = false) {
     ${lazy ? 'loading="lazy"' : ''} draggable="false">`
 }
 const where = (d) =>
-  `<div class="where">${icon('MapPin', 16)}${e(d.hall)}<span>·</span>${e(d.stall)}</div>`
+  `<div class="where">${icon('MapPin', 16)}<span>${e(d.hall)} · ${e(d.stall)}</span></div>`
 const price = (d) =>
   d.price === null
     ? ''

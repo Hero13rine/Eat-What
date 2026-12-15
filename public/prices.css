@@ -70,6 +70,7 @@ button:disabled {
   font-size: 15px;
 }
 .price-row .muted {
+  text-wrap: balance;
   font-size: 12px;
 }
 .price-field {
@@ -112,6 +113,14 @@ button:disabled {
   }
   .price-field {
     width: 90px;
+  }
+  .typing #prices {
+    margin-top: 8px;
+    gap: 8px;
+  }
+  .typing .price-feedback,
+  .typing .price-row {
+    padding-block: 6px;
   }
   .typing .price-sheet small {
     display: none;
