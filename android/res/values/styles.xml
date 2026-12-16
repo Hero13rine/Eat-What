@@ -1,0 +1,11 @@
+<resources>
+  <style name="EatWhat" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">#FCFAF6</item>
+    <item name="android:colorAccent">#C43B0D</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:navigationBarColor">#FCFAF6</item>
+    <item name="android:statusBarColor">#FCFAF6</item>
+    <item name="android:fontFamily">sans</item>
+  </style>
+</resources>

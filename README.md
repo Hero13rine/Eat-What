@@ -6,6 +6,12 @@
 
 ## 手机使用
 
+| 平台 | 入口 |
+| --- | --- |
+| Android | [原生试用版构建与安装](android/README.md) · [完整网页版](https://hero13rine.top/eat/) |
+| 鸿蒙 | [浏览器打开 Eat What](https://hero13rine.top/eat/#home) |
+| iOS | [Safari 打开随身食库](https://hero13rine.top/eat/#app) |
+
 打开[随身食库](https://hero13rine.top/eat/#app)，在 iPhone 的 Safari 分享菜单中选择「添加到主屏幕」。从新图标联网打开一次，在「食库 → 管理 → 离线与更新」确认显示「可离线使用」。浏览器与独立应用可能分别保存记录，建议固定入口。
 
 - 离线可用的功能包括搜索、筛选、选餐、校园地图、收藏、记账、月报和本机照片。好友饭局和公共菜品更新需要联网。
