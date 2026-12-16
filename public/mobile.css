@@ -1,0 +1,671 @@
+/* 仅在手机宽度加载，安全区和软键盘占位取实际视口。 */
+:root {
+  --bottom: env(safe-area-inset-bottom, 0px);
+  --top: env(safe-area-inset-top, 0px);
+  --bar: 65px;
+  --gutter: clamp(12px, 4.1vw, 22px);
+}
+body {
+  padding-top: var(--top);
+}
+.wrap {
+  width: calc(100% - 2 * var(--gutter));
+}
+.bar {
+  height: 56px;
+}
+.brand img {
+  width: 36px;
+}
+.brand {
+  gap: 6px;
+  font-size: 21px;
+}
+#place {
+  max-width: 54%;
+  font-size: 13px;
+  gap: 5px;
+}
+nav {
+  height: calc(var(--bar) + var(--bottom));
+  padding-bottom: var(--bottom);
+  position: fixed;
+  inset: auto 0 0;
+  transform: none;
+  z-index: 3;
+  background: #fffefbf2;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  gap: 0;
+  box-shadow: 0 -3px 22px #35230908;
+  border-top: 1px solid #e9dfd6d9;
+}
+nav::before {
+  content: '';
+  position: absolute;
+  width: 20%;
+  height: calc(var(--bar) - 12px);
+  border-radius: 20px;
+  background: #ffefe2;
+  transform: translateX(calc(var(--tab) * 100%)) scaleX(.81);
+  transition: transform .3s cubic-bezier(.2,.8,.25,1);
+}
+nav a {
+  font-size: 12px;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+  gap: 3px;
+  transition: color .16s;
+}
+nav a svg {
+  width: 22px;
+  height: 22px;
+}
+nav a.active::after,
+.typing nav {
+  display: none;
+}
+main {
+  padding-bottom: calc(85px + var(--bottom) + var(--keyboard, 0px));
+}
+h1 {
+  font-size: 26px;
+}
+h2 {
+  font-size: 20px;
+}
+.rays {
+  width: 24px;
+  right: -16px;
+  top: -8px;
+}
+.heading {
+  margin: 18px 0;
+  gap: 12px;
+}
+.heading .primary {
+  height: 42px;
+  font-size: 14px;
+  padding: 0 14px;
+}
+.home-controls {
+  margin-top: 14px;
+  column-gap: 4px;
+}
+.tools-head .soft,
+.search-toggle {
+  border-radius: 13px;
+  font-size: 14px;
+  padding: 0 12px;
+  height: 40px;
+  gap: 6px;
+}
+.search-toggle {
+  display: inline-flex;
+  width: 40px;
+  padding: 0;
+  background: white;
+  border: 1px solid #e8e1d7;
+}
+.search-toggle[aria-expanded='true'] {
+  background: var(--peach);
+  color: var(--accent);
+  border-color: #f4c29e;
+}
+/* 搜索框就地替换标题，展开键盘前后餐厅和操作按钮的位置保持稳定。 */
+.home-controls.expanded h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.home-controls.expanded .search {
+  grid-area: title;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 9px;
+  height: 40px;
+}
+.home-controls .search input {
+  padding-inline: 5px;
+}
+.home-controls .count {
+  font-size: 12px;
+}
+.home-controls:not(.expanded) .search {
+  display: none;
+}
+.chips {
+  gap: 6px;
+  margin-top: 13px;
+}
+.chips button {
+  flex: 1 0 auto;
+  padding: 0 5px;
+  height: 36px;
+  font-size: 13px;
+  gap: 4px;
+  position: relative;
+}
+.chips button:after {
+  content: '';
+  inset: -3px 0;
+  position: absolute;
+}
+.chips button svg {
+  width: 15px;
+}
+.districts {
+  margin-top: 5px;
+  gap: 0 clamp(3px, 2.8vw, 16px);
+}
+.districts button {
+  font-size: 14px;
+  height: 42px;
+  min-width: 40px;
+}
+.chosen:after {
+  bottom: 3px;
+}
+.districts:has(button:nth-child(6)) {
+  column-gap: 2px;
+}
+.filters {
+  margin: 4px 0 8px;
+  gap: 6px;
+}
+.filters button {
+  min-height: 35px;
+}
+#recommendations {
+  margin-top: 9px;
+}
+.hero,
+.columns {
+  display: flex;
+  flex-direction: column;
+}
+.hero,
+.panel,
+.empty {
+  border-radius: 22px;
+}
+.hero {
+  min-height: 0;
+  box-shadow: 0 6px 18px #5434130b;
+}
+.cover {
+  height: 60vw;
+  height: clamp(132px, 100svh - 494px - var(--top) - var(--bottom), min(60vw, 302px));
+}
+.heart {
+  top: 12px;
+  right: 12px;
+  width: 41px;
+  height: 41px;
+}
+.cover .label {
+  display: flex;
+  position: absolute;
+  left: 13px;
+  top: 14px;
+  font-size: 12px;
+  color: #ba420f;
+  background: #fff9f0ed;
+  padding: 6px 10px;
+}
+.caption {
+  font-size: 11px;
+  left: 14px;
+  bottom: 12px;
+}
+.position {
+  font-size: 11px;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 9px;
+}
+.details {
+  padding: 16px 18px 18px;
+}
+.details .label {
+  display: none;
+}
+.title {
+  margin: 0 0 5px;
+  gap: 8px;
+}
+.title h2 {
+  font-size: 27px;
+}
+.title .price {
+  font-size: 25px;
+}
+.where {
+  font-size: 14px;
+  gap: 5px;
+}
+.tags {
+  min-height: 25px;
+  margin: 10px 0 0;
+  gap: 6px;
+}
+.tags span {
+  font-size: 12px;
+  padding: 3px 9px;
+}
+.reference {
+  font-size: 12px;
+  margin: 1px 0 7px;
+}
+.details button {
+  height: 50px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+.details button svg {
+  width: 20px;
+}
+.actions {
+  gap: 10px;
+}
+.sub {
+  margin: 20px 0 11px;
+}
+.sub h2:before {
+  height: 18px;
+  width: 4px;
+}
+.sub button {
+  min-height: 40px;
+}
+.grid,
+.menu-list {
+  gap: 10px;
+}
+.card {
+  border-radius: 16px;
+  padding-right: 43px;
+}
+.menu-list .card {
+  padding-right: 72px;
+}
+.tile {
+  gap: 12px;
+  padding: 10px 1px 10px 10px;
+}
+.tile .photo {
+  width: 76px;
+  height: 74px;
+}
+.info strong {
+  font-size: 16px;
+}
+.info .price {
+  font-size: 15px;
+}
+.muted {
+  font-size: 12px;
+}
+.card .heart {
+  width: 42px;
+  height: 42px;
+  top: 2px;
+  right: 3px;
+}
+.menu-list .heart {
+  right: 9px;
+}
+.card .log {
+  font-size: 13px;
+  gap: 3px;
+  right: 6px;
+  bottom: 1px;
+}
+.card .log svg {
+  width: 15px;
+}
+.tools {
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.tools button {
+  font-size: 14px;
+  padding: 0 13px;
+  height: 40px;
+}
+.tools [data-a='manage'] {
+  margin-left: auto;
+}
+input,
+select {
+  font-size: 16px;
+  scroll-margin-block: 62px;
+}
+.line {
+  min-height: 38px;
+}
+input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.record .photo {
+  width: 48px;
+  height: 48px;
+}
+.record strong {
+  font-size: 15px;
+}
+.record p,
+.record .where {
+  font-size: 12px;
+}
+.record .price {
+  font-size: 17px;
+}
+dialog {
+  width: 100%;
+  max-width: none;
+  margin: auto auto 0;
+  border: none;
+  border-radius: 26px 26px 0 0;
+  padding: 18px 20px calc(18px + var(--bottom));
+  bottom: var(--keyboard, 0px);
+  max-height: calc(96dvh - var(--top) - var(--keyboard, 0px));
+  scroll-padding-bottom: 24px;
+}
+.dialog-head {
+  position: relative;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.dialog-head::before {
+  position: absolute;
+  content: '';
+  width: 40px;
+  height: 4px;
+  background: #e2dcd3;
+  border-radius: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -10px;
+}
+.dialog-head::after {
+  position: absolute;
+  content: '';
+  inset: -18px 50px 0 0;
+}
+.typing dialog {
+  max-height: calc(var(--visible-height) - var(--top) - 8px);
+  padding-bottom: 15px;
+}
+form {
+  gap: 12px;
+  margin-top: 15px;
+}
+form .actions {
+  margin-top: 2px;
+}
+.inline button {
+  padding: 0 12px;
+}
+#toast {
+  width: max-content;
+  max-width: 90%;
+  bottom: calc(var(--bar) + var(--bottom) + 20px);
+}
+@media (max-width: 367px) {
+  .brand {
+    font-size: 18px;
+  }
+  h1 {
+    font-size: 23px;
+  }
+  .tools-head .soft {
+    padding: 0 8px;
+  }
+  .home-controls .search svg {
+    display: none;
+  }
+  .chips {
+    gap: 4px;
+  }
+  .chips button {
+    padding: 0 4px;
+  }
+  .chips button:not(:first-child) svg {
+    display: none;
+  }
+  .districts button {
+    min-width: 36px;
+    font-size: 13px;
+  }
+  .districts:has(button:nth-child(6)) .around {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .districts:has(button:nth-child(7)) .around svg {
+    display: none;
+  }
+  .menu-list .separator {
+    display: none;
+  }
+  .menu-list .muted span:last-child {
+    display: block;
+  }
+  .tile .photo {
+    width: 64px;
+    height: 65px;
+  }
+  .menu-list .tile {
+    min-height: 91px;
+    gap: 9px;
+  }
+  .info strong {
+    font-size: 15px;
+  }
+  .actions button {
+    padding-inline: 12px;
+  }
+  .record {
+    gap: 7px;
+  }
+  dialog {
+    padding-inline: 15px;
+  }
+}
+@media (max-height: 685px) {
+  :root {
+    --bar: 59px;
+  }
+  .bar {
+    height: 49px;
+  }
+  .home-controls {
+    margin-top: 10px;
+  }
+  .chips {
+    margin-top: 9px;
+  }
+  .districts {
+    margin-top: 3px;
+  }
+  #recommendations {
+    margin-top: 6px;
+  }
+  .cover {
+    height: clamp(125px, 100svh - 468px - var(--bottom) - var(--top), 55vw);
+  }
+  .details {
+    padding: 12px 15px 14px;
+  }
+  .title h2 {
+    font-size: 24px;
+  }
+  .details button {
+    height: 46px;
+  }
+  .details .reference button {
+    height: 36px;
+  }
+  .tags {
+    margin-top: 7px;
+  }
+  .reference {
+    margin: 0 0 4px;
+  }
+}
+@media (max-height: 600px) {
+  .tools-head .soft,
+  .search-toggle {
+    height: 35px;
+  }
+  .districts button {
+    height: 37px;
+  }
+  .chips button {
+    height: 33px;
+  }
+  .details {
+    padding-block: 10px 12px;
+  }
+  .title {
+    margin-bottom: 3px;
+  }
+  .details .reference button {
+    height: 34px;
+  }
+  .cover .label {
+    top: 9px;
+    left: 9px;
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .cover .heart {
+    top: 7px;
+    right: 7px;
+    height: 37px;
+    width: 37px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: sheet-in .25s cubic-bezier(.19,.85,.28,1);
+  }
+  @keyframes sheet-in {
+    from {
+      opacity: .65;
+      transform: translateY(48px);
+    }
+  }
+}
+
+/* 浏览器工具栏展开时也能一屏选餐。高度充足的主屏幕独立窗口保留完整品牌栏。 */
+@media (display-mode: browser), (max-height: 650px) {
+  :root {
+    --bar: 50px;
+  }
+  html {
+    scroll-padding-bottom: calc(var(--bar) + var(--bottom) + 12px);
+  }
+  body:has(.home-controls, .wheel-page, .room) header {
+    border: 0;
+  }
+  body:has(.home-controls, .wheel-page, .room) .bar {
+    height: 0;
+  }
+  body:has(.home-controls, .wheel-page, .room) :is(.brand, #place) {
+    display: none;
+  }
+  .home-controls:not(.expanded) h1 {
+    padding-left: 41px;
+    background: url(logo.svg) left center / 34px auto no-repeat;
+  }
+  .home-controls {
+    margin-top: 10px;
+  }
+  nav a {
+    gap: 1px;
+    line-height: 1.2;
+  }
+  nav a svg {
+    width: 19px;
+    height: 19px;
+  }
+  nav::before {
+    height: 42px;
+    transform: translateX(calc(var(--tab) * 100%)) scaleX(.91);
+  }
+  /* 使用工具栏完全展开时的高度，滚动时避免图片跟着浏览器伸缩。 */
+  .cover {
+    --space: 456px;
+    height: clamp(
+      94px,
+      100svh - var(--space) - var(--top) - var(--bottom) - var(--filter-height, 0px),
+      min(60vw, 302px)
+    );
+  }
+  .filters + #recommendations {
+    --filter-height: 44px;
+  }
+}
+@media (max-width: 367px) and (display-mode: browser), (max-width: 367px) and (max-height: 650px) {
+  .home-controls:not(.expanded) h1 {
+    padding-left: 32px;
+    background-size: 28px auto;
+    font-size: 21px;
+  }
+  nav a {
+    gap: 3px;
+  }
+  nav a svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 685px) {
+  .cover {
+    --space: 418px;
+  }
+}
+@media (max-height: 590px) {
+  #filter {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  #filter #filter-stats {
+    padding-block: 6px;
+  }
+}
+
+.cover .label::before {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.gesture {
+  position: absolute;
+  display: block;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 20px;
+  color: white;
+  background: #302219b8;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.gesture[data-intent='skip'] {
+  background: var(--accent);
+}
+.gesture[data-intent='pick'] {
+  background: #246349;
+}

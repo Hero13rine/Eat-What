@@ -9,3 +9,16 @@ coverage/
 *.key
 .vscode/
 .idea/
+
+*.sqlite
+*.sqlite-*
+
+.eat-browser-*/
+
+# Android 构建产物和本机签名
+android/build/
+android/.signing/
+*.jks
+*.keystore
+*.apk
+*.idsig

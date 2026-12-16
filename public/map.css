@@ -1,0 +1,367 @@
+.map-dialog {
+  width: min(938px, 96vw);
+  max-height: 95dvh;
+  background: #fffefa;
+  padding: 22px 26px 18px;
+}
+.map-layout {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.66fr) minmax(267px, 1fr);
+  gap: 24px;
+}
+.atlas,
+.map-panel {
+  min-width: 0;
+}
+.map-frame {
+  position: relative;
+  container-type: inline-size;
+}
+.map-viewport {
+  width: 100%;
+  aspect-ratio: 1000 / 960;
+  overflow: auto;
+  border-radius: 22px;
+  background: #e5f1d8;
+  outline: 1px solid #6d86452e;
+  outline-offset: -1px;
+  scrollbar-width: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.paper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1000 / 960;
+  background: center / cover no-repeat url(images/campus.svg);
+}
+.paper.zoomed {
+  width: 200%;
+  cursor: grab;
+}
+.paper.zoomed:active {
+  cursor: grabbing;
+}
+.paper > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.paper path {
+  stroke: #765635;
+  stroke-width: 1.6px;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+.paper path.selected {
+  stroke: #e15123;
+  stroke-dasharray: none;
+  stroke-width: 2px;
+}
+.map-dot,
+.map-tag,
+.landmark,
+.map-gps {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.landmark {
+  color: #665033;
+  font-size: clamp(10px, 3cqw, 14px);
+  font-weight: 680;
+  white-space: nowrap;
+  text-shadow: 1px 1px 1px #fff9e5, -1px 1px 1px #fff9e5, 1px -1px 1px #fff9e5, -1px -1px 1px #fff9e5;
+  pointer-events: none;
+}
+.zoomed .landmark {
+  font-size: 15px;
+}
+.map-dot,
+.map-gps {
+  width: 13px;
+  height: 13px;
+  border: 2px solid white;
+  background: #704826;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #5735144a;
+  cursor: pointer;
+}
+.map-dot.selected {
+  background: var(--orange);
+  box-shadow: 0 0 0 5px #ff763c50;
+}
+.map-gps {
+  pointer-events: none;
+  background: #2982f0;
+  box-shadow: 0 0 0 8px #4296fb44;
+}
+.stamp {
+  display: inline-block;
+  flex: none;
+  background: #fff7dc url(images/stamps.webp) no-repeat;
+  background-size: 500%;
+  border-radius: 50%;
+  width: 33px;
+  height: 33px;
+}
+.stamp[data-label='海棠'] {
+  background-position: 21% 2%;
+}
+.stamp[data-label='新综'] {
+  background-position: 65% 8%;
+}
+.stamp[data-label='老综'] {
+  background-position: 92% 29%;
+}
+.stamp[data-label='竹园'] {
+  background-position: 89% 67%;
+}
+.stamp[data-label='丁香'] {
+  background-position: 12% 75%;
+}
+.map-tag {
+  z-index: 1;
+  padding: 4px 11px 4px 4px;
+  background: #fffffc;
+  border: 2px solid #fff;
+  border-radius: 40px;
+  gap: 6px;
+  box-shadow: 0 3px 8px #5b411a38, 0 0 0 1px #77582e25;
+  color: #4a361f;
+  font-size: 16px;
+  font-weight: 720;
+  line-height: 1.2;
+}
+.map-tag:active {
+  transform: translate(-50%, -50%) scale(.96);
+}
+.map-tag small {
+  color: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  display: block;
+}
+.map-tag.selected {
+  background: #cd4111;
+  color: white;
+  box-shadow: 0 4px 10px #b6522b54;
+}
+.zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  z-index: 1;
+  background: #fffef6;
+  box-shadow: 0 2px 12px #5b411a27;
+}
+.atlas footer {
+  margin: 6px 0 0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.map-panel {
+  display: flex;
+  flex-direction: column;
+}
+.map-actions button {
+  font-size: 14px;
+  min-height: 42px;
+}
+.map-actions .soft {
+  height: 42px;
+  padding: 0 14px;
+}
+#nearby {
+  font-size: 13px;
+  margin: 9px 0 14px;
+}
+.distances {
+  display: grid;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.distances button {
+  border-radius: 15px;
+  padding: 7px 13px 7px 10px;
+  justify-content: start;
+  font-size: 15px;
+  gap: 12px;
+  border: 1px solid transparent;
+}
+.distances .selected {
+  background: var(--peach);
+  color: #af390c;
+  border-color: #f7c8aa;
+}
+.distances small {
+  margin-left: auto;
+  font-size: 13px;
+}
+.picked {
+  margin-top: auto;
+  padding: 14px 0 6px;
+  border-top: 1px solid var(--line);
+}
+.pick-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.pick-info .stamp {
+  width: 55px;
+  height: 55px;
+  border-radius: 16px;
+}
+.pick-info div {
+  min-width: 0;
+}
+.pick-info small {
+  margin-left: 8px;
+}
+.pick-info p {
+  margin: 3px 0 0;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.picked button {
+  flex-direction: row-reverse;
+}
+@container (max-width: 395px) {
+  .map-tag {
+    font-size: 14px;
+    padding: 3px 8px 3px 3px;
+    gap: 4px;
+    min-height: 38px;
+  }
+  .map-tag:after {
+    content: '';
+    position: absolute;
+    inset: -4px -1px;
+  }
+  .map-tag .stamp {
+    width: 26px;
+    height: 26px;
+  }
+  .map-dot {
+    width: 11px;
+    height: 11px;
+  }
+}
+@media (max-width: 740px) {
+  .map-dialog {
+    --map-height: calc(100dvh - var(--top) - 8px);
+    width: 100%;
+    max-width: none;
+    max-height: var(--map-height);
+    padding: 18px 16px calc(14px + var(--bottom));
+    margin: auto auto 0;
+    border-radius: 26px 26px 0 0;
+    border: 0;
+  }
+  .map-layout {
+    display: block;
+    margin-top: 12px;
+  }
+  .atlas {
+    /* 减掉标题、说明和按钮，再按底图的 1000 × 960 比例计算宽度。 */
+    width: min(100%, max(266px, (var(--map-height) - 316px - var(--bottom)) * 1000 / 960));
+    margin: auto;
+  }
+  .map-viewport {
+    border-radius: 18px;
+  }
+  .atlas footer {
+    font-size: 10px;
+  }
+  .map-actions {
+    margin-top: 6px;
+  }
+  #nearby {
+    margin: 5px 0 10px;
+    font-size: clamp(11px, 3.3vw, 13px);
+  }
+  .distances {
+    display: none;
+  }
+  .pick-info {
+    margin-bottom: 12px;
+  }
+  .picked {
+    padding: 11px 0 0;
+  }
+  .pick-info .stamp {
+    width: 50px;
+    height: 50px;
+  }
+  .picked button {
+    height: 50px;
+  }
+}
+@media (max-width: 740px) and (max-height: 690px) {
+  .map-dialog {
+    padding-top: 12px;
+    padding-bottom: calc(9px + var(--bottom));
+  }
+  .map-layout {
+    margin-top: 6px;
+  }
+  .atlas {
+    width: min(100%, max(266px, (var(--map-height) - 268px - var(--bottom)) * 1000 / 960));
+  }
+  .map-actions,
+  #nearby {
+    margin: 1px 0;
+  }
+  .picked {
+    padding-top: 6px;
+  }
+  .pick-info {
+    margin-bottom: 8px;
+  }
+  .pick-info .stamp {
+    width: 44px;
+    height: 44px;
+  }
+  .picked button {
+    height: 45px;
+  }
+}
+@media (max-width: 740px) and (max-height: 570px) {
+  /* 确认按钮已包含餐厅名，短屏将重复的预览标题留给地图。 */
+  .pick-info .stamp,
+  .pick-info strong {
+    display: none;
+  }
+  .pick-info div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pick-info small {
+    flex: none;
+    margin: 0;
+  }
+  .pick-info,
+  .pick-info p {
+    margin: 0 0 3px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map-tag.selected .stamp {
+    animation: stamp-in 260ms ease-out;
+  }
+  @keyframes stamp-in {
+    0% { transform: rotate(-12deg) scale(.84); }
+    65% { transform: rotate(4deg) scale(1.09); }
+  }
+}

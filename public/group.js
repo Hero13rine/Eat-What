@@ -1,212 +1,259 @@
-import {
-  $,
-  main,
-  modal,
-  e,
-  uid,
-  options,
-  btn,
-  primary,
-  heading,
-  empty,
-  toast,
-  dialog,
-  photo,
-  price,
-  confirmLog,
-} from './ui.js'
-import { traits, match } from './food.js'
-let room, poll
-async function api(id = '', body) {
-  const res = await fetch(
-    'api/rooms' + (id ? '/' + id : ''),
-    body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
-      : {},
-  )
-  const payload = await res.json()
-  if (!res.ok) throw Error(payload.error || '请求失败')
-  return payload
-}
-function groupPage() {
-  const recent = localStorage.getItem('eat:lastRoom')
-  main.innerHTML =
-    heading('饭搭子') +
-    '<div class="empty"><img src="logo.svg" width="88" alt=""><h2>一起去吃，各点各的</h2><p>分享链接，大家填好预算和口味，就能匹配共同的餐厅和各自的菜。</p><p>饭局共享这次的食库快照、昵称和偏好。有效期 2 小时，最多 20 人。</p><div class="inline">' +
-    (recent ? btn('resume', '上次的饭局', 'History') : '') +
-    btn('create', '发起饭局', 'UsersRound', 'primary') +
-    '</div></div>'
-}
-let network = [],
-  member = {}
-async function loadRoom(id) {
-  main.innerHTML = '<p>正在加入饭局…</p>'
-  const valid = () => location.hash === '#group/' + id
+import { $, main, modal, e, uid, btn, empty, toast, confirmLog } from './ui.js'
+import { compareDialog } from './exchange.js'
+import { menuKey, roomSnapshot } from './menu-merge.js'
+import { match } from './food.js'
+import { lobby, roomPage, showMember, showPlans, drawBallot, invite } from './group-view.js'
+
+let active
+const lastRoom = 'eat:lastRoom'
+const memberKey = (id) => 'eat:member:' + id
+const isId = (id) => typeof id === 'string' && /^[a-f0-9]{32}$/.test(id)
+
+// 禁用存储时也能参与当前饭局，临时身份只保留到关闭页面。
+const temporary = new Map()
+function roomStorage(key, value) {
+  if (value === undefined && temporary.has(key)) return temporary.get(key)
   try {
-    const [r, net] = await Promise.all([api(id), fetch('api/network').then((x) => x.json())])
-    if (!valid()) return
-    room = r
-
-    network = net.ips
-    localStorage.setItem('eat:lastRoom', id)
-    member = JSON.parse(localStorage.getItem('eat:member:' + id) || 'null') || { token: uid() }
-    main.innerHTML =
-      heading('一起吃饭', btn('invite', '邀请饭搭子', 'Share2', 'primary')) +
-      '<div class="columns"><section class="panel"><h2>我的偏好</h2><form id="member"><label>昵称<input required name="name" maxlength="12" value="' +
-      e(member.name || '') +
-      '" placeholder="大家怎么称呼你"></label><label>预算上限（元）<input name="max" type="number" placeholder="不限 · 含未标价菜品" min="0.01" step=".01" max="999" value="' +
-      (member.max ?? '') +
-      '"></label><label>最想吃<select name="tag"><option value="">都可以</option>' +
-      options(traits, member.tag) +
-      '</select></label><label class="line"><input name="mild" type="checkbox" ' +
-      (member.mild ? 'checked' : '') +
-      '>避开标记为香辣的菜</label><div id="memberActions"></div></form></section><section class="panel" id="plans"></section></div><footer>按预算和辣味筛选，再按口味匹配人数、总价排序 · 使用创建时的菜单快照' +
-      '</footer>'
-    plans()
-    poll = setInterval(async () => {
-      if (!valid() || document.hidden) return
-      try {
-        const updated = await api(id)
-        if (valid() && room && updated.version > room.version) {
-          room = updated
-
-          plans()
-        }
-      } catch (err) {
-        if (valid()) roomError(err)
-      }
-    }, 2400)
-  } catch (err) {
-    if (valid()) roomError(err)
+    if (value === undefined) return localStorage.getItem(key)
+    if (value === null) localStorage.removeItem(key)
+    else localStorage.setItem(key, value)
+    temporary.delete(key)
+  } catch {
+    if (value !== undefined) temporary.set(key, value)
   }
 }
-function roomError(err) {
-  clearInterval(poll)
+
+function getMember(room) {
+  try {
+    const stored = JSON.parse(roomStorage(memberKey(room.id)) || 'null')
+    if (isId(stored?.token)) {
+      const person = room.people.find((p) => p.name === stored.name)
+      return { token: stored.token, ...person }
+    }
+  } catch {
+    // 损坏的临时身份不影响重新加入。
+  }
+  return { token: uid() }
+}
+
+async function api(id = '', body, signal) {
+  const request = { signal }
+  if (body) {
+    request.method = 'POST'
+    request.headers = { 'Content-Type': 'application/json' }
+    request.body = JSON.stringify(body)
+  }
+  const res = await fetch('api/rooms' + (id ? '/' + id : ''), request)
+  const payload = await res.json()
+  if (!res.ok) {
+    const error = Error(payload.error || '请求失败')
+    error.status = res.status
+    throw error
+  }
+  return payload
+}
+
+export function groupPage(menu) {
+  lobby(menu, isId(roomStorage(lastRoom)))
+}
+
+export function stopRoom() {
+  if (!active) return
+  clearTimeout(active.timer)
+  active.controller.abort()
+  active = null
+}
+
+function current(session) {
+  return active === session && location.hash === '#group/' + session.id
+}
+
+function roomError(session, error) {
+  if (!current(session)) return
+  stopRoom()
   modal.close()
-  if (err.message.includes('过期')) localStorage.removeItem('eat:lastRoom')
-  main.innerHTML = empty(e(err.message), btn('back', '返回饭搭子', 'ArrowLeft'))
-}
-function plans() {
-  $('#memberActions').innerHTML =
-    `<div class="actions">${member.name ? btn('leave', '退出', null) : ''}${primary(member.name ? '更新偏好' : '加入选餐')}</div>`
-  const list = match(room.menu, room.people)
-  const choice = list[room.index] || list[0]
-  $('#plans').innerHTML = `<div class="row">
-<h2>推荐方案</h2>
-<span class="muted">${room.people.length} 人已加入</span>
-</div>${
-    choice
-      ? `<h3 class="hall">${e(choice.hall)}</h3>
-<p>${choice.hits} 人口味匹配 · ${choice.total === null ? '部分价格待确认' : '合计 ¥' + choice.total}</p>${choice.picks
-          .map(
-            ({ p, d, ok }) =>
-              `<div class="record">${photo(d)}<div>
-<strong>${e(p.name)} · ${e(d.name)}</strong>
-<p>${e(d.stall)}${ok ? '' : ' · 备选口味'}</p>
-</div>${price(d)}</div>`,
-          )
-          .join(
-            '',
-          )}<div class="actions">${list.length > 1 && member.name ? btn('plan', '换个餐厅', 'RefreshCw') : ''}${member.name ? btn('mine', '记下我的菜', 'Check', 'primary') : ''}</div>`
-      : room.people.length
-        ? '<h3>没有满足所有人条件的餐厅</h3><p>设预算后只选已标价的菜。可以清空预算，或补上价格后重新发起。</p>' +
-          room.people
-            .map(
-              (p) =>
-                `<p>${e(p.name)}${p.max === null ? ' · 不限预算' : ' · ¥' + p.max}${p.mild ? ' · 避开香辣' : ''}</p>`,
-            )
-            .join('')
-        : '<p>先填写自己的偏好，再邀请朋友一起选。有人加入时，这里会自动更新。</p>'
-  }`
-}
-function invite() {
-  const urls = (network.length ? network : [location.origin]).map(
-    (ip) => ip + location.pathname + '#group/' + room.id,
-  )
-  dialog(
-    '邀请饭搭子',
-    `<p>${
-      location.protocol === 'https:'
-        ? '把链接发给朋友，打开就能参加。'
-        : network.length
-          ? '分享给同一局域网内的朋友。电脑保持开机并允许本地网络访问。'
-          : '当前仅本机可用。用「局域网启动.command」启动，在新页面重新创建饭局，即可分享给同一 Wi-Fi 下的朋友。'
-    }</p>${urls
-      .map(
-        (url) =>
-          `<div class="inline">
-<input readonly aria-label="饭局链接" value="${e(url)}">${btn('copy', '复制', 'Copy', 'primary')}</div>`,
-      )
-      .join('')}<p>持有链接的人可以查看本次菜单和成员偏好。</p>`,
-  )
-}
-async function participate(x) {
-  const updated = await api(room.id, x)
-  if (updated.id !== room?.id) return
-  if (updated.version >= room.version) room = updated
-  member = x.leave ? { token: x.token } : x
-  localStorage.setItem('eat:member:' + room.id, JSON.stringify(member))
-
-  plans()
+  if (error.status === 404) {
+    if (roomStorage(lastRoom) === session.id) roomStorage(lastRoom, null)
+    roomStorage(memberKey(session.id), null)
+  }
+  const message = error.status ? e(error.message) : '暂时无法连接饭局，请检查网络后重试'
+  const retry = error.status ? '' : btn('retryRoom', '重新连接', 'RefreshCw', 'primary', session.id)
+  main.innerHTML = empty(message, retry + btn('back', '返回饭搭子', 'ArrowLeft'))
 }
 
-function stopRoom() {
-  clearInterval(poll)
-  room = null
+// 页面可见时才同步。网络暂时不可用时保留最后的方案，重试间隔最长 30 秒。
+function followRoom(session) {
+  const { signal } = session.controller
+  let busy = false
+  let delay = 2400
+  async function refresh() {
+    clearTimeout(session.timer)
+    if (!current(session) || busy || document.hidden) return
+    busy = true
+    try {
+      const next = await api(session.id, null, signal)
+      if (!current(session)) return
+      $('#sync').textContent = ''
+      delay = 2400
+      if (next.version > session.room.version) {
+        session.room = next
+        showPlans(next, session.member)
+      }
+    } catch (err) {
+      if (!current(session)) return
+      if (err.status === 404) return roomError(session, err)
+      $('#sync').textContent = '正在重新连接，暂时显示上一次的方案。'
+      delay = Math.min(30000, delay * 2)
+    } finally {
+      busy = false
+      if (current(session) && !document.hidden) session.timer = setTimeout(refresh, delay)
+    }
+  }
+  document.addEventListener('visibilitychange', refresh, { signal })
+  window.addEventListener('online', refresh, { signal })
+  session.timer = setTimeout(refresh, delay)
 }
-async function join(x) {
+
+export async function loadRoom(id) {
+  main.innerHTML = '<p role="status">正在加入饭局…</p>'
+  const session = { id, controller: new AbortController() }
+  active = session
+  const { signal } = session.controller
+  try {
+    if (!navigator.onLine) throw Error('已离线')
+    const [room, network] = await Promise.all([
+      api(id, null, signal),
+      fetch('api/network', { signal }).then((res) => res.json()),
+    ])
+    if (!current(session)) return
+    session.room = room
+    session.network = network.ips
+    session.member = getMember(room)
+    roomStorage(lastRoom, id)
+    roomPage(room)
+    showMember(session.member, room.menu)
+    showPlans(room, session.member)
+    followRoom(session)
+  } catch (err) {
+    roomError(session, err)
+  }
+}
+
+async function participate(values) {
+  const session = active
+  if (!session || session.saving) return
+  session.saving = true
+  const { token } = session.member
+  try {
+    const updated = await api(session.id, { ...values, token }, session.controller.signal)
+    if (!current(session)) return
+    if (updated.version >= session.room.version) session.room = updated
+    if (!values.cycle && !Object.hasOwn(values, 'vote')) {
+      session.member = values.leave ? { token } : { ...values, token }
+      roomStorage(memberKey(session.id), JSON.stringify(session.member))
+      showMember(session.member, session.room.menu)
+      if (matchMedia('(max-width: 740px)').matches) window.scrollTo(0, 0)
+    }
+    showPlans(session.room, session.member)
+    $('#sync').textContent = ''
+    if (values.leave) toast('已退出选餐')
+  } catch (error) {
+    if (!current(session)) return
+    if (error.status === 404) return roomError(session, error)
+    throw error.status ? error : Error('网络异常，请稍后重试')
+  } finally {
+    session.saving = false
+  }
+}
+
+export async function join(x) {
   if (x.mild && x.tag === '香辣') return alert('想吃香辣和避开香辣有冲突')
   await participate({
     name: x.name.trim(),
     tag: x.tag,
-    token: member.token,
     mild: !!x.mild,
     max: x.max ? Number(x.max) : null,
   })
-  toast('偏好已更新')
 }
-async function roomAction(a, b, menu) {
+
+async function copy(input) {
+  input.focus()
+  input.select()
+  try {
+    if (navigator.clipboard) await navigator.clipboard.writeText(input.value)
+    else if (!document.execCommand('copy')) throw Error()
+  } catch {
+    if (input.isConnected) alert('请长按选中的链接复制')
+    return
+  }
+  if (!input.isConnected) return
+  modal.close()
+  toast('已复制饭局链接')
+}
+
+function logMine(room, member, menu) {
+  const choice = match(room.menu, room.people)[room.index]
+  const mine = choice?.picks.find((it) => it.p.name === member.name)
+  if (!mine) return toast('选餐方案已变化，请重新确认')
+  // 其他人的菜品 ID 不代表本机身份。只给同一窗口的同名菜记近期降权。
+  const key = menuKey(mine.d)
+  const same = menu.filter((d) => menuKey(d) === key)
+  const id = same.length === 1 ? same[0].id : uid()
+  confirmLog({ ...mine.d, id })
+}
+
+export async function roomAction(a, b, menu, preferred) {
   switch (a) {
     case 'create': {
       if (!menu.length) return toast('先去食库加道菜吧')
       b.disabled = true
-      const r = await api('', { menu: menu })
-      location.hash = 'group/' + r.id
+      const result = await api('', { menu: roomSnapshot(menu, preferred) })
+      if (b.isConnected) location.hash = 'group/' + result.id
       return
     }
+    case 'roomMenu':
+      return compareDialog(menu, active.room.menu, true)
     case 'invite':
-      return invite()
-    case 'copy': {
-      const input = b.previousElementSibling
-      input.select()
-      if (navigator.clipboard) await navigator.clipboard.writeText(input.value)
-      else if (!document.execCommand('copy')) return alert('请长按选中的链接复制')
-      modal.close()
-      return toast('已复制饭局链接')
-    }
+      return invite(active.room, active.network)
+    case 'shareRoom':
+      try {
+        await navigator.share({
+          title: 'Eat What · 一起吃饭',
+          url: location.origin + location.pathname + location.hash,
+        })
+      } catch (err) {
+        if (err.name !== 'AbortError') alert('未能打开分享，请复制链接')
+      }
+      return
+    case 'copy':
+      return copy(b.previousElementSibling)
+    case 'editMember':
+      return showMember(active.member, active.room.menu, !$('#profile').classList.contains('editing'))
     case 'leave':
-      await participate({ token: member.token, leave: true })
-      return toast('已退出选餐')
-    case 'plan': {
-      const r = await api(room.id, { token: member.token, cycle: true })
-      if (r.id === room?.id && r.version >= room.version) {
-        room = r
-
-        plans()
+      return participate({ leave: true })
+    case 'ballot':
+      return drawBallot(active.room, active.member)
+    case 'vote': {
+      const vote = b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.id
+      b.disabled = true
+      try {
+        await participate({ vote })
+      } finally {
+        b.disabled = false
       }
       return
     }
+    case 'plan':
+      return participate({ cycle: true })
     case 'mine':
-      return confirmLog(
-        match(room.menu, room.people)[room.index].picks.find((it) => it.p.name === member.name).d,
-      )
+      return logMine(active.room, active.member, menu)
+    case 'retryRoom':
+      return loadRoom(b.dataset.id)
     case 'back':
       location.hash = 'group'
       return
     case 'resume':
-      location.hash = 'group/' + localStorage.getItem('eat:lastRoom')
+      location.hash = 'group/' + roomStorage(lastRoom)
       return
   }
 }
-
-export { groupPage, loadRoom, stopRoom, join, roomAction }

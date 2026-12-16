@@ -2,6 +2,14 @@
   "name": "Eat What · 吃了吗您",
   "short_name": "Eat What",
   "lang": "zh-CN",
+  "id": "./",
+  "description": "西电南校区选餐、记账与好友投票",
+  "shortcuts": [
+    {"name":"美食地图","url":"./#map"},
+    {"name":"我的食库","url":"./#menu"},
+    {"name":"干饭记录","url":"./#history"},
+    {"name":"发起饭局","url":"./#group"}
+  ],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

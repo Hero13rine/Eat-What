@@ -8,19 +8,29 @@
     <link rel="icon" href="logo.svg" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="apple-touch-icon" href="images/180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-version" content="1.1.0" />
     <meta name="apple-mobile-web-app-title" content="Eat What" />
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="mobile.css" media="(max-width: 740px)" />
+    <link rel="stylesheet" href="prices.css" />
+    <link rel="stylesheet" href="group.css" />
+    <link rel="stylesheet" href="map.css" />
+    <link rel="stylesheet" href="wheel.css" />
     <script type="module" src="app.js"></script>
   </head>
   <body>
     <header>
       <div class="wrap bar">
         <a class="brand" href="#home"><img src="logo.svg" alt="" />Eat What</a>
-        <nav></nav>
+        <nav aria-label="主导航"></nav>
         <button id="place" data-a="location"></button>
       </div>
     </header>
+    <div id="storage-warning" class="wrap" role="status"></div>
     <main class="wrap"></main>
+    <div class="sr-only" id="announcement" role="status"></div>
     <dialog></dialog>
     <div id="toast" role="status"></div>
   </body>

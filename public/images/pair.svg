@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 164" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <title>两个饭碗碰一碰</title>
+  <ellipse cx="158" cy="142" rx="126" ry="11" fill="#e9b16a" opacity=".32"/>
+  <path d="M21 85Q18 76 12 79T21 85M303 50Q307 41 315 44T303 50M244 15Q254 4 262 12Q256 20 244 15" fill="#72af86"/>
+  <path d="M52 20V39M43 29H61M289 80V94M282 87H296M307 111L314 118M307 118L314 111" stroke="#eaa144" stroke-width="4"/>
+  <path d="M166 48C121 24 153 0 166 20C182 1 207 26 166 48Z" fill="#ff764c" stroke="#c35232" stroke-width="3"/>
+  <path d="M151 22Q151 18 157 19" stroke="#ffded0" stroke-width="4"/>
+  <g stroke="#563521" stroke-width="4.5">
+    <g transform="rotate(10 105 99)">
+      <path d="M62 71L32 31M83 65L64 14"/>
+      <path d="M56 93Q48 74 64 68Q64 55 82 55Q94 38 110 52Q125 45 137 63Q158 67 155 93Z" fill="#fffbed"/>
+      <path d="M80 70L87 66M104 62L111 64M135 76L139 80" stroke="#e5bc83" stroke-width="4"/>
+      <path d="M46 85H162Q158 123 128 133L130 142H82L84 133Q50 122 46 85Z" fill="#ff8040"/>
+      <path d="M46 85H162" stroke-width="10"/>
+      <path d="M46 85H162" stroke="#ffb05b" stroke-width="4"/>
+      <path d="M59 96L65 105" stroke="#ffc88d" stroke-width="6"/>
+      <path d="M97 103V107M136 103V107M110 110Q118 121 126 110" stroke-width="5"/>
+      <path d="M84 112H94M138 112H143" stroke="#ed542d" stroke-width="5"/>
+    </g>
+    <g transform="rotate(-9 218 96)">
+      <path d="M232 74L267 21M251 75L293 37"/>
+      <path d="M176 84Q167 62 187 59Q192 38 212 49Q224 37 239 49Q257 47 260 61Q275 61 270 84" fill="#fffbed"/>
+      <path d="M192 68L199 64M221 56L224 59M240 63L248 65" stroke="#e5bc83" stroke-width="4"/>
+      <path d="M166 82H278Q275 119 245 132L247 141H197L199 132Q168 120 166 82Z" fill="#69b89f"/>
+      <path d="M166 82H278" stroke-width="10"/>
+      <path d="M166 82H278" stroke="#b5e3ba" stroke-width="4"/>
+      <path d="M264 96L258 105" stroke="#bde6be" stroke-width="6"/>
+      <path d="M189 102Q193 94 197 102M222 102Q226 94 230 102M202 108Q209 118 216 108"/>
+      <path d="M182 109H190M230 109H238" stroke="#f79374" stroke-width="5"/>
+    </g>
+  </g>
+  <path d="M157 72L150 62M166 69V57M175 72L181 63" stroke="#f1a335" stroke-width="4"/>
+</svg>
