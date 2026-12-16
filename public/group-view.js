@@ -104,7 +104,7 @@ function noPlan(people) {
 function pickRow({ p, d, ok }, name) {
   const owner = p.name === name ? '我' : e(p.name)
   return `<div class="record">
-    ${photo(d, true)}
+    ${photo(d, true, false)}
     <div><strong>${owner} · ${e(d.name)}</strong><p>${e(d.stall)}${ok ? '' : ' · 备选口味'}</p></div>
     ${price(d)}
   </div>`

@@ -1,3 +1,4 @@
+import { bindPhoto, openPhotos, storeShots } from './photos.js'
 import {
   $,
   main,
@@ -36,6 +37,7 @@ const pages = {
   history: ['History', '干饭记录'],
 }
 const initialMenu = publicMenu()
+const photosReady = openPhotos()
 const { data, save, warning } = hasProfile() ? openProfile() : openProfile(undefined, await initialMenu)
 if (warning) $('#storage-warning').textContent = warning
 let page,
@@ -248,10 +250,29 @@ function results() {
     ? `<div class="menu-list">${items.map((d) => card(d, liked(d.id), true)).join('')}</div>`
     : empty('没有找到菜品', btn('clearSearch', '查看全部', 'BookOpen'))
 }
+async function updatePhotos(changes) {
+  try {
+    if (await photosReady) await storeShots(changes)
+    else throw Error()
+    return true
+  } catch {
+    return false
+  }
+}
+
 function editor(d = {}) {
   dialog(
     d.id ? '编辑菜品' : '添加菜品',
-    `<form id="dish" data-id="${d.id || ''}">${d.id ? '<small>' + provenance(d) + '</small>' : ''}${[
+    `<form id="dish" data-id="${d.id || ''}">
+      <div class="photo-editor">
+        <img hidden alt="实拍预览">
+        <div>
+          <input type="file" accept="image/*" hidden>
+          <button type="button" class="choose-shot">${icon('Plus')}添加或更换实拍</button>
+          <button type="button" class="remove-shot" hidden>移除</button>
+          <output role="status">照片仅存本机，不随菜单分享</output>
+        </div>
+      </div>${d.id ? '<small>' + provenance(d) + '</small>' : ''}${[
       ['name', '菜名', '例如 香菇鸡肉饭'],
       ['price', '参考价（元，可不填）', '未标价'],
       ['hall', '餐厅', '例如 一食堂'],
@@ -280,6 +301,7 @@ function editor(d = {}) {
 <div class="actions">${d.id ? btn('delete', '删除', 'Trash2', 'danger', d.id) : ''}${primary('保存菜品')}</div>
 </form>`,
   )
+  bindPhoto($('#dish'), d)
 }
 function renderPlace() {
   $('#place').innerHTML = icon('MapPin') + e(data.campus) + icon('ChevronDown', 15)
@@ -331,6 +353,7 @@ function route() {
 }
 modal.onclose = () => {
   if (!modal.open) {
+    $('#dish')?.release()
     modal.replaceChildren()
     modal.pending = null
   }
@@ -351,7 +374,7 @@ document.addEventListener('submit', async (ev) => {
       if (needsPrices) {
         modal.close()
         home()
-        return priceSheet(items, filter.max)
+        return priceSheet(items, filter.max, data.history)
       }
     }
     if (f.id === 'campus') {
@@ -389,6 +412,7 @@ document.addEventListener('submit', async (ev) => {
       toast(updated.price === null ? '已清空参考价' : '参考价已更新')
     }
     if (f.id === 'dish') {
+      if (f.querySelector('.primary').disabled) return
       const old = data.menu.find((d) => d.id === f.dataset.id)
       const d = dish({
         ...x,
@@ -402,7 +426,14 @@ document.addEventListener('submit', async (ev) => {
       filter = {}
       term = ''
       onlyLikes = false
-      toast('已保存')
+      const changed = f.picture !== undefined || (old && old.name !== d.name)
+      const picture = f.picture
+      modal.close()
+      render()
+      const ok = !changed || await updatePhotos([{ id: d.id, name: d.name, blob: picture }])
+      if (ok && changed && page === 'menu') results()
+      toast(ok ? '已保存' : '菜品已存，照片未更新，请检查浏览器存储')
+      return
     }
     if (f.id === 'member') return await join(x)
     modal.close()
@@ -432,11 +463,11 @@ document.addEventListener('click', async (ev) => {
         }
         break
       case 'batchPrice':
-        if (page === 'menu') return priceSheet(libraryItems())
-        if (page === 'group') return priceSheet(data.menu)
-        return priceSheet(pools({ ...filter, max: null }), filter.max)
+        if (page === 'menu') return priceSheet(libraryItems(), null, data.history)
+        if (page === 'group') return priceSheet(data.menu, null, data.history)
+        return priceSheet(pools({ ...filter, max: null }), filter.max, data.history)
       case 'setPrice':
-        return editPrice(data.menu.find((d) => d.id === id))
+        return editPrice(data.menu.find((d) => d.id === id), data.history)
       case 'tag': {
         const repeat = (filter.tag || '') === id
         if (id === '香辣' && filter.mild) return toast('请先取消「避开香辣」')
@@ -585,10 +616,13 @@ document.addEventListener('click', async (ev) => {
       case 'delete': {
         if (!confirm(a === 'delete' ? '删除这道菜？' : '移除全部内置菜品？')) return
         const menu = data.menu.filter((d) => (a === 'delete' ? d.id !== id : !isBuiltin(d)))
+        const removed = data.menu.filter((d) => !menu.includes(d)).map(({ id }) => ({ id }))
         save({ menu, likes: data.likes.filter((k) => menu.some((d) => d.id === k)) })
         filter = {}
         modal.close()
-        break
+        render()
+        if (!(await updatePhotos(removed))) toast('已移除菜品，照片清理失败')
+        return
       }
       case 'restore': {
         b.disabled = true
@@ -622,4 +656,5 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 followKeyboard()
+await photosReady
 route()

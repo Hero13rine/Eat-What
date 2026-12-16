@@ -117,6 +117,26 @@ async function chooseMeal(page) {
   assert.equal(reference, 9.5)
 }
 
+async function personalPhoto(page) {
+  await page.tap('a[href="#menu"]')
+  await page.tap('[data-a=edit]')
+  await page.evaluate(async () => {
+    const input = document.querySelector('#dish [type=file]')
+    const image = await (await fetch('images/2.webp')).blob()
+    const files = new DataTransfer()
+    files.items.add(new File([image], 'sample.webp', { type: 'image/webp' }))
+    input.files = files.files
+    input.dispatchEvent(new Event('change'))
+  })
+  await page.until(() => document.querySelector('.photo-editor img').src.startsWith('blob:'))
+  await page.tap('#dish .primary')
+  await page.until(() => document.querySelector('.tile img')?.src.startsWith('blob:'))
+  await page.tap('[data-a=edit]')
+  await page.tap('.remove-shot')
+  await page.tap('#dish .primary')
+  await page.until(() => !document.querySelector('.tile img').src.startsWith('blob:'))
+}
+
 async function join(page, name) {
   await page.visible('#member')
   await page.fill('#member [name=name]', name)
@@ -166,6 +186,8 @@ await withBrowser(async (open, base) => {
     return button.bottom <= innerHeight - 8
   })
   assert.ok(fits, '短屏的筛选确认按钮被工具栏挡住')
+  await short.tap('dialog .close')
+  await personalPhoto(short)
   await short.close()
   const map = await open(375, 667, { hash: '#map' })
   await visibleMap(map)

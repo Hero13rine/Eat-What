@@ -1,3 +1,4 @@
+import { shot } from './photos.js'
 import { e, icon, btn, photo, price, where } from './ui.js'
 import { reference } from './reference.js'
 
@@ -38,7 +39,7 @@ export function hero(d, { liked, last, reason, index, count }) {
       ${photo(d)}
       ${label}
       ${heart(d, liked)}
-      <span class="caption">${d.pic < 0 ? '实拍待补' : 'AI 示意'}</span>
+      <span class="caption">${shot(d) ? '我的实拍' : d.pic < 0 ? '实拍待补' : 'AI 示意'}</span>
       <span class="gesture" aria-hidden="true">${count > 1 ? '← 换菜　' : ''}选它 →</span>
       <span class="position">${index + 1} / ${count}</span>
     </div>

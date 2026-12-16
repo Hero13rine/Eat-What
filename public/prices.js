@@ -1,3 +1,4 @@
+import { menuKey } from './menu-merge.js'
 import { amount, withinBudget } from './food.js'
 
 export function readFilter(current, { max, hall, liked, mild }) {
@@ -66,4 +67,16 @@ export function correctPayment(records, id, raw) {
   const record = records.find((item) => item.id === id)
   if (!record) throw Error('这条记录已不存在')
   return records.map((item) => (item === record ? { ...item, d: { ...item.d, price } } : item))
+}
+
+// 实付快照仅供本人确认，不随菜单自动分享。改名、换窗口和过期记录不复用。
+export function paymentHints(menu, history, now = Date.now()) {
+  const keys = new Map(menu.map((d) => [d.id, menuKey(d)]))
+  const hints = new Map()
+  for (const { d, time } of history) {
+    if (time > now || now - time >= 30 * 86400000 || d.price === null) continue
+    if (keys.get(d.id) !== menuKey(d) || hints.get(d.id)?.time >= time) continue
+    hints.set(d.id, { time, price: d.price })
+  }
+  return hints
 }

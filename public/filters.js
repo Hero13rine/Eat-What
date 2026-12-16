@@ -1,5 +1,5 @@
 import { $, btn, dialog, e, icon, options, photo, primary, toast } from './ui.js'
-import { budgetPreview, readFilter } from './prices.js'
+import { budgetPreview, paymentHints, readFilter } from './prices.js'
 
 function preview(items, max, { unknown, eligible, over }) {
   if (!items.length) return '没有符合其他条件的菜，试试换个地点或口味'
@@ -79,13 +79,16 @@ function priceRow(d) {
   </label>`
 }
 
-export function priceSheet(items, max) {
+export function priceSheet(items, max, history) {
   const missing = items.filter((d) => d.price === null)
   if (!missing.length) return toast('当前没有需要补价的菜')
+  const hints = paymentHints(missing, history)
+  const fill = hints.size ? btn('suggestPrices', `用近 30 天实付填入空格 · ${hints.size} 项`, 'Wallet', 'soft') : ''
   dialog(
     '补参考价',
     `<form id="prices">
       <small>只填知道的，留空就跳过。新价格会用于预算、导出菜单和新饭局。</small>
+      ${fill}
       <div class="price-list">${missing.map(priceRow).join('')}</div>
       <div class="price-feedback" role="status">${icon('Wallet')}<span></span></div>
       <button class="primary" disabled>保存到食库</button>
@@ -105,5 +108,17 @@ export function priceSheet(items, max) {
     submit.disabled = !count
   }
   form.oninput = update
+  if (hints.size) {
+    const fillButton = form.querySelector('[data-a=suggestPrices]')
+    fillButton.onclick = (ev) => {
+      ev.stopPropagation()
+      for (const input of form.querySelectorAll('input')) {
+        const hint = hints.get(input.name)
+        if (hint && !input.value && input.validity.valid) input.value = hint.price
+      }
+      update()
+      form.querySelector('input:not(:placeholder-shown)')?.scrollIntoView({ block: 'nearest' })
+    }
+  }
   update()
 }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { catalog, additions } from '../public/catalog.js'
 import { rank } from '../public/food.js'
-import { readFilter, budgetStats, fillPrices, spending, correctPayment } from '../public/prices.js'
+import { readFilter, budgetStats, fillPrices, paymentHints, spending, correctPayment } from '../public/prices.js'
 
 test('筛选预览与实际推荐同一预算口径，保留搜索、餐厅和避辣', () => {
   const filter = readFilter(
@@ -67,4 +67,21 @@ test('补记或清空某一顿的实付不更改食库与其他历史项', () =>
   assert.equal(correctPayment(edited, 'a', '')[0].d.price, null)
   assert.throws(() => correctPayment(edited, 'a', '-1'))
   assert.throws(() => correctPayment(edited, 'none', '12'))
+})
+
+test('采用同一道菜近 30 天最后一笔实付，忽略改名、换窗口、未知、未来和过期金额', () => {
+  const [d, other] = catalog
+  const now = 40 * 86400000
+  const record = (time, price, extra = {}) => ({ time, d: { ...d, price, ...extra } })
+  const history = [
+    record(now, null),
+    record(now, 13, { name: '不同菜' }),
+    record(now, 14, { stall: '新窗口' }),
+    record(now + 1, 15),
+    record(now - 1, 10.5),
+    record(now - 2, 11),
+    record(now - 30 * 86400000, 9, { ...other, price: 9 }),
+  ]
+  assert.deepEqual([...paymentHints(catalog, history, now)], [[d.id, { time: now - 1, price: 10.5 }]])
+  assert.equal(d.price, null)
 })

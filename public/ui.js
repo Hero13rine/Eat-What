@@ -1,3 +1,4 @@
+import { shot } from './photos.js'
 import { dragSheet } from './motion.js'
 
 const $ = (s) => document.querySelector(s),
@@ -45,7 +46,10 @@ function dialog(title, html, className = '') {
   modal.scrollTop = 0
   dragSheet(modal)
 }
-function photo(d, lazy = false) {
+function photo(d, lazy = false, personal = true) {
+  const src = personal && shot(d)
+  if (src) return `<img class="photo" draggable="false" src="${e(src)}" alt="${e(d.name)}实拍"
+    ${lazy ? 'loading="lazy"' : ''}>`
   const pending = d.pic < 0
   const file = pending ? 'waiting' : d.pic
   const alt = pending ? '实拍待补' : e(d.name) + '示意图'
