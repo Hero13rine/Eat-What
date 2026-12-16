@@ -1,3 +1,4 @@
+import { monthOf, monthReport } from './month.js'
 import { main, e, icon, heading, btn, dialog, primary, photo, where } from './ui.js'
 import { spending } from './prices.js'
 
@@ -45,7 +46,7 @@ function timeline(records) {
     if (key === yesterday.toDateString()) title = '昨天'
     const { total, missing } = spending(items)
     const subtotal = total === null ? '金额待补' : (missing ? '已记 ' : '') + '¥' + total.toFixed(2)
-    sections.push(`<div class="row day"><h2>${title}</h2><span>${subtotal}</span></div>
+    sections.push(`<div class="row day" id="day-${monthOf(day)}-${day.getDate()}"><h2>${title}</h2><span>${subtotal}</span></div>
       <section class="panel">${items.map(row).join('')}</section>`)
   }
   return sections.join('')
@@ -55,7 +56,9 @@ export function historyPage(records) {
   main.innerHTML =
     heading('干饭记录', btn('toMenu', '补记一顿', 'Plus', 'primary')) +
     (records.length
-      ? `<div class="journal">${summary(records)}${timeline(records)}</div>`
+      ? `<div class="journal">${summary(records)}
+          ${btn('month', '查看月历和干饭月报', 'CalendarDays', 'month-entry', '0')}
+          ${timeline(records)}</div>`
       : `<section class="empty first-meal">
           <div class="receipt" aria-hidden="true"><img src="logo.svg" width="56" alt=""></div>
           <h2>还没记过饭</h2><p>先记吃了什么，花了多少可以以后再补。</p>
@@ -80,4 +83,48 @@ export function editPayment({ id, d, time }) {
       </div>
     </form>`,
   )
+}
+
+// 只翻到有记录的月份，点亮的日期可直接回到当天明细。
+export function showMonth(records, index = 0) {
+  const months = [...new Set(records.map(({ time }) => monthOf(time)))].sort((a, b) => b - a)
+  const month = months[index]
+  const { label, days, offset, lines } = monthReport(records, month)
+  const arrow = (i, text, name) =>
+    `<button type="button" data-a="month" data-id="${i}" aria-label="${text}"
+      ${months[i] == null ? 'disabled' : ''}>${icon(name)}</button>`
+  const cells = days.map((count, i) => {
+    const day = i + 1
+    if (!count) return `<span>${day}</span>`
+    return `<button data-a="day" data-id="${month}-${day}"
+      aria-label="${day} 日，${count} 顿">${day}</button>`
+  })
+  const share = !!navigator.share
+  dialog(
+    '干饭月报',
+    `<div class="row month-nav">
+      ${arrow(index + 1, '上一个有记录的月份', 'ArrowLeft')}
+      <strong>${label}</strong>
+      ${arrow(index - 1, '下一个有记录的月份', 'ArrowRight')}
+    </div>
+    <div class="calendar">
+      ${[...'一二三四五六日'].map((d) => `<small>${d}</small>`).join('')}
+      ${'<span></span>'.repeat(offset)}${cells.join('')}
+    </div>
+    <div class="month-summary">${lines.map((s) => `<div>${e(s)}</div>`).join('')}</div>
+    ${btn('shareMonth', share ? '分享月报文字' : '复制月报文字', share ? 'Share2' : 'Copy', 'primary full')}`,
+    'month-sheet',
+  )
+  const text = [`Eat What · ${label}干饭月报`, ...lines].join('\n')
+  const shareButton = document.querySelector('.month-sheet [data-a=shareMonth]')
+  shareButton.onclick = async (ev) => {
+    ev.stopPropagation()
+    try {
+      if (share) return await navigator.share({ text })
+      await navigator.clipboard.writeText(text)
+      shareButton.textContent = '已复制月报'
+    } catch (error) {
+      if (error.name !== 'AbortError') dialog('长按复制月报', `<p class="report-text">${e(text)}</p>`)
+    }
+  }
 }

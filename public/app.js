@@ -24,7 +24,7 @@ import { card, hero } from './cards.js'
 import { followKeyboard, pop, reveal, swipe } from './motion.js'
 import { budgetPreview, correctPayment, fillPrices, readFilter } from './prices.js'
 import { showFilter, priceSheet } from './filters.js'
-import { editPayment, historyPage } from './history.js'
+import { editPayment, historyPage, showMonth } from './history.js'
 import { exportMenu, importMenu, manageMenu } from './exchange.js'
 import { menuKey, mergeMenu } from './menu-merge.js'
 import { openProfile } from './store.js'
@@ -533,6 +533,12 @@ document.addEventListener('click', async (ev) => {
         if (page === 'group') return
         break
       }
+      case 'month':
+        return showMonth(data.history, Number(id))
+      case 'day':
+        modal.close()
+        document.getElementById('day-' + id)?.scrollIntoView({ block: 'start' })
+        return
       case 'payment':
         return editPayment(data.history.find((x) => x.id === id))
       case 'undo':

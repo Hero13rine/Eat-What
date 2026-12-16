@@ -105,6 +105,11 @@ async function chooseMeal(page) {
   await page.tap('a[href="#history"]')
   await page.visible('.payment')
   assert.match(await page.text('.spending'), /8\.80/)
+  await page.tap('.month-entry')
+  await page.visible('.calendar')
+  assert.match(await page.text('.month-summary'), /实付 ¥8\.80/)
+  await page.tap('.calendar button')
+  await page.until(() => !document.querySelector('dialog').open)
   const reference = await page.evaluate(() => {
     const { menu, history } = JSON.parse(localStorage.getItem('eat-what:v4'))
     return menu.find((d) => d.id === history[0].d.id).price
