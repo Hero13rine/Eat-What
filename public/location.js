@@ -1,11 +1,11 @@
 import { places, nearest } from './places.js'
 import { btn, dialog, e, primary } from './ui.js'
 
-export function quickPlaces(preferred, selected) {
-  const items = places.filter(({ hall }) => preferred.includes(hall) || hall === selected)
+export function quickPlaces(preferred, selected = []) {
+  const items = places.filter(({ hall }) => preferred.includes(hall) || selected.includes(hall))
   const buttons = [{ hall: '', label: '全部' }, ...items].map(({ hall, label }) => {
-    const active = hall === (selected || '')
-    return `<button type="button" data-a="visit" data-id="${hall}" aria-pressed="${active}"
+    const active = hall ? selected.includes(hall) : !selected.length
+    return `<button type="button" data-a="toggleHall" data-id="${hall}" aria-pressed="${active}"
       class="${active ? 'chosen' : ''}">${label}</button>`
   })
   return `<div class="districts">${buttons.join('')}${btn('location', '美食地图', 'Map', 'around')}</div>`

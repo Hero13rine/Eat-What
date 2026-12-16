@@ -1,5 +1,6 @@
-import { $, btn, dialog, e, icon, options, photo, primary, toast } from './ui.js'
+import { $, btn, dialog, e, icon, photo, primary, toast } from './ui.js'
 import { budgetPreview, paymentHints, readFilter } from './prices.js'
+import { exclusions } from './food.js'
 
 function preview(items, max, { unknown, eligible, over }) {
   if (!items.length) return '没有符合其他条件的菜，试试换个地点或口味'
@@ -12,15 +13,24 @@ function preview(items, max, { unknown, eligible, over }) {
 }
 
 export function showFilter(filter, halls, pools) {
+  const chosen = filter.halls || []
+  const locations = halls
+    .map((hall) =>
+      `<label><input type="checkbox" name="halls" value="${e(hall)}"
+        ${chosen.includes(hall) ? 'checked' : ''}>${e(hall)}</label>`,
+    )
+    .join('')
   const presets = ['', '10', '15', '20']
     .map((v) => btn('budget', v ? '¥' + v : '不限', null, '', v))
     .join('')
   dialog(
     '筛选菜品',
     `<form id="filter">
-      <label>就餐地点
-        <select name="hall"><option value="">全部地点</option>${options(halls, filter.hall)}</select>
-      </label>
+      <fieldset class="hall-filter">
+        <legend>就餐地点</legend>
+        <small>可多选，不选则包含全部地点</small>
+        <div class="choices">${locations}</div>
+      </fieldset>
       <label>预算上限（元）
         <input name="max" type="number" inputmode="decimal" min="0.01" max="999" step="0.01"
           placeholder="不限 · 有预算时只选已标价的菜" value="${filter.max || ''}">
@@ -32,6 +42,13 @@ export function showFilter(filter, halls, pools) {
       <label class="line">
         <input type="checkbox" name="liked" ${filter.liked ? 'checked' : ''}>只看我的收藏
       </label>
+      <details class="avoid" ${filter.avoid?.length ? 'open' : ''}>
+        <summary>这顿不想吃 <small>最多选两项</small></summary>
+        <div class="choices">${exclusions.map((tag) =>
+          `<label><input name="avoid" type="checkbox" value="${tag}"
+            ${filter.avoid?.includes(tag) ? 'checked' : ''}>${tag}</label>`,
+        ).join('')}</div>
+      </details>
       <output id="filter-stats"></output>
       <div class="actions">${btn('reset', '重置', 'RotateCw')}${primary('查看结果')}</div>
     </form>`,
@@ -44,15 +61,26 @@ export function showFilter(filter, halls, pools) {
     for (const b of form.querySelectorAll('[data-a=budget]')) {
       b.setAttribute('aria-pressed', b.dataset.id === input.value)
     }
+    const fields = new FormData(form)
+    const avoid = fields.getAll('avoid')
+    for (const box of form.querySelectorAll('[name=avoid]')) {
+      box.disabled = !box.checked && avoid.length >= 2
+    }
     if (!input.validity.valid) {
       stats.textContent = '请填 0.01 至 999 元，最多两位小数'
       return
     }
-    const criteria = readFilter(filter, Object.fromEntries(new FormData(form)))
+    const criteria = readFilter(filter, { ...Object.fromEntries(fields), avoid, halls: fields.getAll('halls') })
     const { items, counts, needsPrices } = budgetPreview(criteria, pools)
-    const reset = criteria.mild && filter.tag === '香辣' ? '将取消「香辣」 · ' : ''
+    const reset = filter.tag && !criteria.tag ? `将取消「${filter.tag}」 · ` : ''
     submit.textContent = needsPrices ? '先补价格' : '查看结果'
     stats.textContent = reset + preview(items, criteria.max, counts)
+  }
+  const avoidPanel = $('.avoid')
+  avoidPanel.querySelector('summary').onclick = (event) => {
+    event.preventDefault()
+    avoidPanel.open = !avoidPanel.open
+    if (avoidPanel.open) form.closest('dialog').scrollTop = form.scrollHeight
   }
   form.oninput = update
   form.onclick = (ev) => {

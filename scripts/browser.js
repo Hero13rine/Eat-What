@@ -76,7 +76,7 @@ function connect(browser, errors) {
   }
 }
 
-async function openPage(send, base, width, height, { hash = '', init } = {}) {
+async function openPage(send, base, width, height, { hash = '', init, reducedMotion = true } = {}) {
   const mobile = width <= 740
   const { browserContextId } = await send('Target.createBrowserContext')
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId })
@@ -87,7 +87,7 @@ async function openPage(send, base, width, height, { hash = '', init } = {}) {
   await cmd('Emulation.setDeviceMetricsOverride', { width, height, mobile, deviceScaleFactor: 1 })
   if (mobile) await cmd('Emulation.setTouchEmulationEnabled', { enabled: true })
   await cmd('Emulation.setEmulatedMedia', {
-    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+    features: [{ name: 'prefers-reduced-motion', value: reducedMotion ? 'reduce' : 'no-preference' }],
   })
   if (init) await cmd('Page.addScriptToEvaluateOnNewDocument', { source: '(' + init + ')()' })
 

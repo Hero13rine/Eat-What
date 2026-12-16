@@ -3,6 +3,28 @@ button:disabled {
   cursor: default;
   box-shadow: none;
 }
+.hall-filter {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hall-filter legend {
+  padding: 0;
+}
+.hall-filter .choices {
+  margin-top: 6px;
+  gap: 6px;
+}
+.hall-filter .choices label {
+  min-height: 44px;
+  height: auto;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.hall-filter input {
+  flex: none;
+}
 .budget-options {
   display: flex;
   gap: 8px;
@@ -462,5 +484,28 @@ button:disabled {
   }
   body.typing #dish .actions {
     position: static;
+  }
+}
+
+.avoid summary {
+  cursor: pointer;
+  line-height: 40px;
+}
+.avoid label:has(:disabled) {
+  opacity: .45;
+}
+.order-note {
+  padding: 10px 12px;
+  background: var(--peach);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 590px) {
+  #filter:not(:has(.avoid[open])) .actions {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding-block: 6px;
+    z-index: 1;
   }
 }

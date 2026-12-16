@@ -2,6 +2,13 @@ import { taste } from './taste.js'
 import { searchQuery } from './search.js'
 
 export const traits = ['清淡', '香辣', '高蛋白', '米饭', '面食', '小吃']
+export const exclusions = ['面食', '汤粉', '米饭', '小吃', '清淡', '高蛋白']
+
+function excluded(d, tag) {
+  if (tag === '汤粉') return /汤粉|米粉|渔粉|鱼粉|火锅粉|螺蛳粉|酸辣粉/.test(d.name)
+  return d.tags.includes(tag) || (tag === '面食' && /面(?!包)/.test(d.name))
+}
+
 export const cleanText = (s, n = 28) => (typeof s === 'string' && s.trim().length <= n ? s.trim() : '')
 export const amount = (price) =>
   price === null ||
@@ -54,12 +61,15 @@ export function recommend(menu, filter, history = [], likes = [], now = Date.now
   const reasons = new Map()
   const score = (d) => scores.get(d.id)
   const matches = searchQuery(filter.query)
+  const halls = new Set(filter.halls ?? (filter.hall ? [filter.hall] : []))
   const list = menu.filter(
     (d) =>
+      !filter.blocked?.has(d.id) &&
+      !filter.avoid?.some((tag) => excluded(d, tag)) &&
       matches(d) &&
       (!filter.mild || !d.tags.includes('香辣')) &&
       (!filter.tag || d.tags.includes(filter.tag)) &&
-      (!filter.hall || d.hall === filter.hall) &&
+      (!halls.size || halls.has(d.hall)) &&
       withinBudget(d, filter.max) &&
       (!filter.liked || favorites.has(d.id)),
   )

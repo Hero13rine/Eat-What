@@ -23,6 +23,7 @@ import { quickPlaces, preferences } from './location.js'
 import { locationDialog } from './map.js'
 import { editPrice, provenance } from './reference.js'
 import { card, hero } from './cards.js'
+import { wheelPage } from './wheel.js'
 import { followKeyboard, pop, reveal, swipe } from './motion.js'
 import { budgetPreview, correctPayment, fillPrices, readFilter } from './prices.js'
 import { showFilter, priceSheet } from './filters.js'
@@ -33,6 +34,7 @@ import { hasProfile, openProfile, publicMenu } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
   home: ['House', '今天吃啥'],
+  wheel: ['Dices', '转盘'],
   group: ['UsersRound', '饭搭子'],
   menu: ['BookOpen', '食库'],
   history: ['History', '干饭记录'],
@@ -51,14 +53,38 @@ let page,
 const current = () => data.menu.find((x) => x.id === selected)
 const liked = (id) => data.likes.includes(id)
 const halls = () => [...new Set(data.menu.map((d) => d.hall))]
+// 个人偏好只放在本机快照里，菜单、饭局和历史记录不携带便签。
+const personal = (id) => data.reminders?.find((item) => item.id === id)
+const blocked = () => new Set(data.reminders?.filter((item) => item.blocked).map((item) => item.id))
 const picks = (criteria = filter) =>
   recommend(
     data.menu,
-    { ...criteria, daily: true, explore: true, preferred: data.preferred },
+    { ...criteria, blocked: blocked(), daily: true, explore: true, preferred: data.preferred },
     data.history,
     data.likes,
   )
 const pools = (criteria) => picks(criteria).list
+let wheelMode = 'hall'
+let previousRange
+
+function renderWheel() {
+  const oldGrid = $('.wheel-places')
+  const scrollTop = oldGrid?.scrollTop || 0
+  const focused = oldGrid?.contains(document.activeElement) ? document.activeElement.dataset.id : null
+  // 挑菜按偏好稳定排序，同分保持食库顺序，不插入首页的尝鲜位。
+  const criteria = wheelMode === 'hall' ? { halls: filter.halls } : filter
+  const skipped = blocked()
+  const menu = data.menu.filter((d) => !skipped.has(d.id))
+  const dishes = rank(menu, { ...criteria, preferred: data.preferred }, data.history, data.likes)
+  wheelPage({ dishes, personal, menu, filter, noMatches, mode: wheelMode, refresh: renderWheel })
+  const grid = $('.wheel-page .wheel-places')
+  if (!grid) return
+  grid.scrollTop = scrollTop
+  if (focused != null) {
+    const button = [...grid.children].find((item) => item.dataset.id === focused)
+    button?.focus({ preventScroll: true })
+  }
+}
 
 function searchBox(value) {
   return `<label class="search">${icon('Search')}
@@ -84,8 +110,12 @@ function updateCount(count) {
 }
 
 const appliedFilters = () => ({
-  hall: !places.some((p) => p.hall === filter.hall) && filter.hall,
+  halls:
+    filter.halls?.length > 1
+      ? `${filter.halls.length} 个地点`
+      : !places.some((p) => p.hall === filter.halls?.[0]) && filter.halls?.[0],
   max: filter.max && '¥' + filter.max + ' 以内',
+  avoid: filter.avoid?.length && '不吃' + filter.avoid.join('、'),
   mild: filter.mild && '避开香辣',
   liked: filter.liked && '只看收藏',
 })
@@ -121,7 +151,7 @@ function home() {
     ${heading(title, `<div class="tools-head">${toggle}${filters}</div>`)}
     <div class="chips">${buttons.join('')}</div>
     ${searchBox(filter.query || '')}
-    ${quickPlaces(data.preferred, filter.hall)}
+    ${quickPlaces(data.preferred, filter.halls)}
   </div>`
   if (applied.length) {
     const selectedFilters = applied.map(([key, text]) => btn('removeFilter', e(text), 'X', 'accent', key))
@@ -146,6 +176,10 @@ function home() {
 
 function noMatches() {
   if (!data.menu.length) return empty('先往食库加道菜吧', btn('add', '添加菜品', 'Plus', 'primary'))
+  const skipped = blocked()
+  if (data.menu.every((d) => skipped.has(d.id))) {
+    return empty('所有菜都已设为暂不推荐', btn('toMenu', '去食库恢复', 'BookOpen', 'primary'))
+  }
   if (filter.max) {
     const options = pools({ ...filter, max: null })
     const unknown = options.filter((d) => d.price === null).length
@@ -157,12 +191,13 @@ function noMatches() {
       return empty(message, tip + `<div class="inline">${remove}${fill}</div>`)
     }
   }
-  if (filter.hall && filter.query) {
-    const other = pools({ ...filter, hall: '' })
+  if (filter.halls?.length && filter.query) {
+    const other = pools({ ...filter, halls: [] })
     if (other.length) {
+      const scope = filter.halls.length === 1 ? e(filter.halls[0]) : '所选地点'
       return empty(
-        `${e(filter.hall)}里没找到，其他地点有 ${other.length} 项`,
-        btn('removeFilter', '搜全部地点', 'MapPin', 'soft', 'hall'),
+        `${scope}里没找到，其他地点有 ${other.length} 项`,
+        btn('removeFilter', '搜全部地点', 'MapPin', 'soft', 'halls'),
       )
     }
   }
@@ -196,7 +231,7 @@ function recommendations(direction = 0) {
   target.innerHTML = html + notice()
   swipe($('.cover'), list.length > 1, (direction) => {
     if (direction > 0) cycle(1)
-    else confirmLog(d, true)
+    else confirmLog(d, true, personal(d.id))
   })
   if (direction) {
     reveal($('.hero'), direction)
@@ -248,7 +283,7 @@ function results() {
   priceButton.disabled = !missing
   priceButton.ariaLabel = missing ? '给 ' + missing + ' 项补价格' : '当前没有需要补价的菜'
   $('#results').innerHTML = items.length
-    ? `<div class="menu-list">${items.map((d) => card(d, liked(d.id), true)).join('')}</div>`
+    ? `<div class="menu-list">${items.map((d) => card(d, liked(d.id), true, personal(d.id))).join('')}</div>`
     : empty('没有找到菜品', btn('clearSearch', '查看全部', 'BookOpen'))
 }
 async function updatePhotos(changes) {
@@ -262,6 +297,7 @@ async function updatePhotos(changes) {
 }
 
 function editor(d = {}) {
+  const reminder = personal(d.id)
   dialog(
     d.id ? '编辑菜品' : '添加菜品',
     `<form id="dish" data-id="${d.id || ''}">
@@ -299,6 +335,10 @@ function editor(d = {}) {
 <input type="checkbox" name="tags" value="${t}" ${d.tags?.includes(t) ? 'checked' : ''}>${t}</label>`,
       )
       .join('')}</div>
+<label>点单便签（仅本机）<input name="note" maxlength="48" placeholder="例如 少油，11:40 前不用排队"
+  value="${e(reminder?.note ?? '')}"></label>
+<label class="line"><input name="blocked" type="checkbox" ${reminder?.blocked ? 'checked' : ''}>
+  暂不推荐，保留在食库</label>
 <div class="actions">${d.id ? btn('delete', '删除', 'Trash2', 'danger', d.id) : ''}${primary('保存菜品')}</div>
 </form>`,
   )
@@ -325,6 +365,7 @@ function render() {
   renderPlace()
   const renderPage = {
     home,
+    wheel: renderWheel,
     menu: library,
     history: () => historyPage(data.history),
     group: () => groupPage(data.menu),
@@ -332,8 +373,8 @@ function render() {
   renderPage[page]()
 }
 function showMap() {
-  const active = filter.hall || current()?.hall || data.preferred[0]
-  locationDialog(active, pools({ ...filter, hall: '' }))
+  const active = current()?.hall || filter.halls?.[0] || data.preferred[0]
+  locationDialog(active, pools({ ...filter, halls: [] }))
 }
 
 function route() {
@@ -371,14 +412,19 @@ document.addEventListener('submit', async (ev) => {
     fd = new FormData(f),
     x = Object.fromEntries(fd)
   try {
+    if (f.id === 'wheel-range') {
+      filter.halls = fd.getAll('halls')
+      selected = null
+      offset = 0
+    }
     if (f.id === 'filter') {
-      filter = readFilter(filter, x)
+      filter = readFilter(filter, { ...x, avoid: fd.getAll('avoid'), halls: fd.getAll('halls') })
       offset = 0
       selected = null
       const { items, needsPrices } = budgetPreview(filter, pools)
       if (needsPrices) {
         modal.close()
-        home()
+        render()
         return priceSheet(items, filter.max, data.history)
       }
     }
@@ -426,7 +472,10 @@ document.addEventListener('submit', async (ev) => {
         id: old?.id || uid(),
         pic: old && old.name === x.name.trim() ? old.pic : -1,
       })
-      save({ menu: old ? data.menu.map((item) => (item === old ? d : item)) : [d, ...data.menu] })
+      const reminders = (data.reminders || []).filter((item) => item.id !== d.id)
+      const note = x.note.trim()
+      if (note || x.blocked) reminders.push({ id: d.id, note, blocked: !!x.blocked })
+      save({ reminders, menu: old ? data.menu.map((item) => (item === old ? d : item)) : [d, ...data.menu] })
       selected = d.id
       filter = {}
       term = ''
@@ -459,12 +508,41 @@ document.addEventListener('click', async (ev) => {
         return showMap()
       case 'preferences':
         return preferences(data)
-      case 'visit':
-        modal.close()
-        filter.hall = id
+      case 'wheelMode':
+        if (wheelMode === id) return
+        if (previousRange && filter.halls?.length === 1 && filter.halls[0] === previousRange.hall) {
+          filter.halls = previousRange.halls
+        }
+        previousRange = null
+        wheelMode = id
+        renderWheel()
+        $('.wheel-modes [aria-pressed=true]').focus({ preventScroll: true })
+        return
+      case 'drawHere': {
+        previousRange = { halls: filter.halls, hall: id }
+        filter.halls = [id]
         selected = null
         offset = 0
-        if (page !== 'home') {
+        wheelMode = 'dish'
+        renderWheel()
+        $('.wheel-pool')?.focus({ preventScroll: true })
+        return
+      }
+      case 'toggleHall': {
+        const selectedHalls = filter.halls || []
+        if (!id) filter.halls = []
+        else if (selectedHalls.includes(id)) filter.halls = selectedHalls.filter((hall) => hall !== id)
+        else filter.halls = [...selectedHalls, id]
+        selected = null
+        offset = 0
+        break
+      }
+      case 'visit':
+        modal.close()
+        filter.halls = [id]
+        selected = null
+        offset = 0
+        if (page !== 'home' && page !== 'wheel') {
           location.hash = 'home'
           return
         }
@@ -477,6 +555,7 @@ document.addEventListener('click', async (ev) => {
         return editPrice(data.menu.find((d) => d.id === id), data.history)
       case 'tag': {
         const repeat = (filter.tag || '') === id
+        if (filter.avoid?.includes(id)) return toast('请先取消「不吃' + id + '」')
         if (id === '香辣' && filter.mild) return toast('请先取消「避开香辣」')
         filter.tag = id
         offset = 0
@@ -560,9 +639,9 @@ document.addEventListener('click', async (ev) => {
         )
       }
       case 'eat':
-        return confirmLog(current(), true)
+        return confirmLog(current(), true, personal(selected))
       case 'log':
-        return confirmLog(data.menu.find((d) => d.id === id), true)
+        return confirmLog(data.menu.find((d) => d.id === id), true, personal(id))
       case 'usePrice':
         $('#paid').value = modal.pending.price
         pop(b)
@@ -575,6 +654,7 @@ document.addEventListener('click', async (ev) => {
         const changes = { history: [{ id: uid(), d, time: Date.now() }, ...data.history] }
         if (paid.required) changes.menu = data.menu.map((item) => (item === modal.pending ? d : item))
         save(changes)
+        if (page !== 'group') delete filter.avoid
         modal.close()
         selected = null
         toast('已记下这顿饭')
@@ -624,7 +704,12 @@ document.addEventListener('click', async (ev) => {
         if (!confirm(a === 'delete' ? '删除这道菜？' : '移除全部内置菜品？')) return
         const menu = data.menu.filter((d) => (a === 'delete' ? d.id !== id : !isBuiltin(d)))
         const removed = data.menu.filter((d) => !menu.includes(d)).map(({ id }) => ({ id }))
-        save({ menu, likes: data.likes.filter((k) => menu.some((d) => d.id === k)) })
+        const kept = new Set(menu.map((d) => d.id))
+        save({
+          menu,
+          likes: data.likes.filter((k) => kept.has(k)),
+          reminders: data.reminders?.filter((item) => kept.has(item.id)),
+        })
         filter = {}
         modal.close()
         render()

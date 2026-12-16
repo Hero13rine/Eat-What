@@ -7,7 +7,7 @@ import { readFilter, budgetStats, fillPrices, paymentHints, spending, correctPay
 test('筛选预览与实际推荐同一预算口径，保留搜索、餐厅和避辣', () => {
   const filter = readFilter(
     { query: '老综', tag: '香辣' },
-    { hall: '老综合楼', mild: 'on', max: '12.50' },
+    { halls: ['老综合楼', '竹园餐厅'], mild: 'on', max: '12.50' },
   )
   const other = rank(catalog, { ...filter, max: null })
   assert.equal(other.length, 5)
@@ -84,4 +84,17 @@ test('采用同一道菜近 30 天最后一笔实付，忽略改名、换窗口�
   ]
   assert.deepEqual([...paymentHints(catalog, history, now)], [[d.id, { time: now - 1, price: 10.5 }]])
   assert.equal(d.price, null)
+})
+
+test('本机避坑优先于收藏，临时排除取消冲突口味，保留未命中的同分顺序', () => {
+  const menu = ['牛肉面', '酸辣粉', '米饭', '肠粉', '汤粉', '鸡蛋'].map((name, i) => ({
+    ...catalog[0], id: String(i), name, tags: [], price: 10,
+  }))
+  const filter = readFilter({ tag: '面食' }, { avoid: ['面食', '汤粉'], max: '10' })
+  assert.equal(filter.tag, '')
+  const blocked = new Set(['2'])
+  assert.deepEqual(rank(menu, { ...filter, blocked }).map((d) => d.name), ['肠粉', '鸡蛋'])
+  assert.deepEqual(rank(menu, { ...filter, blocked, liked: true }, [], ['2']), [])
+  assert.deepEqual(rank(menu, {}), menu)
+  assert.throws(() => readFilter({}, { avoid: ['面食', '米饭', '小吃'] }))
 })

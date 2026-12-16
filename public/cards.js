@@ -8,13 +8,13 @@ function heart(d, liked) {
     data-a="like" data-id="${e(d.id)}">${icon('Heart', 21)}</button>`
 }
 
-export function card(d, liked, edit = false) {
+export function card(d, liked, edit = false, reminder) {
   return `<article class="card">
     <button type="button" class="tile" data-a="${edit ? 'edit' : 'pick'}" data-id="${e(d.id)}"
       aria-label="${edit ? '编辑' : '选择'}${e(d.name)}，${e(d.hall)}，${e(d.stall)}${d.price ? '，' + d.price + ' 元' : ''}">
       ${photo(d, true)}
       <span class="info">
-        <strong>${e(d.name)}${edit ? icon('Pencil', 13) : ''}</strong>
+        <strong>${reminder?.blocked ? '<span class="danger">暂不推荐 · </span>' : ''}${e(d.name)}${edit ? icon('Pencil', 13) : ''}</strong>
         <span class="muted">${e(d.hall)}<span class="separator"> · </span><span>${e(d.stall)}</span></span>
         ${price(d)}
       </span>

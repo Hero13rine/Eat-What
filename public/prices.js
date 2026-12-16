@@ -1,14 +1,17 @@
 import { menuKey } from './menu-merge.js'
-import { amount, withinBudget } from './food.js'
+import { exclusions, amount, withinBudget } from './food.js'
 
-export function readFilter(current, { max, hall, liked, mild }) {
+export function readFilter(current, { max, halls, liked, mild, avoid = [] }) {
+  const skipped = exclusions.filter((tag) => avoid.includes(tag))
+  if (skipped.length > 2) throw Error('这顿最多排除两项')
   const budget = max === '' || max == null ? null : Number(max)
   if (!amount(budget)) throw Error('预算需在 0.01 至 999 元之间，最多两位小数')
   return {
-    hall,
+    halls,
     liked: !!liked,
     mild: !!mild,
-    tag: mild && current.tag === '香辣' ? '' : current.tag,
+    avoid: skipped,
+    tag: (mild && current.tag === '香辣') || skipped.includes(current.tag) ? '' : current.tag,
     query: current.query,
     max: budget,
   }

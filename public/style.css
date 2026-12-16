@@ -120,7 +120,7 @@ nav a,
 }
 nav {
   height: 100%;
-  gap: 40px;
+  gap: clamp(22px, 2.7vw, 40px);
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -804,6 +804,16 @@ p {
   }
   .record {
     gap: 10px;
+  }
+}
+@media (min-width: 741px) and (max-width: 1050px) {
+  nav {
+    position: static;
+    transform: none;
+    gap: clamp(10px, 1.8vw, 18px);
+  }
+  #place {
+    max-width: 19vw;
   }
 }
 .districts {

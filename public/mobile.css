@@ -43,7 +43,7 @@ nav {
 nav::before {
   content: '';
   position: absolute;
-  width: 25%;
+  width: 20%;
   height: calc(var(--bar) - 12px);
   border-radius: 20px;
   background: #ffefe2;
@@ -573,13 +573,13 @@ form .actions {
   html {
     scroll-padding-bottom: calc(var(--bar) + var(--bottom) + 12px);
   }
-  body:has(.home-controls, .room) header {
+  body:has(.home-controls, .wheel-page, .room) header {
     border: 0;
   }
-  body:has(.home-controls, .room) .bar {
+  body:has(.home-controls, .wheel-page, .room) .bar {
     height: 0;
   }
-  body:has(.home-controls, .room) :is(.brand, #place) {
+  body:has(.home-controls, .wheel-page, .room) :is(.brand, #place) {
     display: none;
   }
   .home-controls:not(.expanded) h1 {
@@ -590,15 +590,15 @@ form .actions {
     margin-top: 10px;
   }
   nav a {
-    flex-direction: row;
-    gap: 5px;
+    gap: 1px;
+    line-height: 1.2;
   }
   nav a svg {
     width: 19px;
     height: 19px;
   }
   nav::before {
-    height: 36px;
+    height: 42px;
     transform: translateX(calc(var(--tab) * 100%)) scaleX(.91);
   }
   /* 使用工具栏完全展开时的高度，滚动时避免图片跟着浏览器伸缩。 */

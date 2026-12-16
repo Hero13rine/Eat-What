@@ -63,7 +63,7 @@ const price = (d) =>
     ? ''
     : `<b class="price">
 <small>¥</small>${d.price}</b>`
-function confirmLog(d, personal = false) {
+function confirmLog(d, personal = false, reminder) {
   const usePrice = d.price === null ? '' : btn('usePrice', '用参考价 ¥' + d.price, null, 'plain accent')
   const remember = personal
     ? `<label class="line remember"><input id="remember" type="checkbox">用实付金额更新食库参考价</label>
@@ -74,6 +74,8 @@ function confirmLog(d, personal = false) {
     `<div class="record">${photo(d)}<div>
       <strong>${e(d.name)}</strong>${where(d)}
     </div></div>
+    ${reminder?.blocked ? '<small class="danger">已设为暂不推荐</small>' : ''}
+    ${reminder?.note ? `<p class="order-note">便签 · ${e(reminder.note)}</p>` : ''}
     <div class="row paid-header"><label for="paid">这顿实付（元）</label>${usePrice}</div>
     <input id="paid" type="number" inputmode="decimal" step="0.01" min="0.01" max="999"
       placeholder="留空只记菜品，之后可补">
