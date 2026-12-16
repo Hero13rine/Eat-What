@@ -1015,3 +1015,17 @@ select:focus-visible {
 .reasons li::marker {
   color: var(--accent);
 }
+
+body:has(.home-controls[data-period='morning']) {
+  --sky: #ffefc5;
+}
+body:has(.home-controls[data-period='noon']) {
+  --sky: #e4f3eb;
+}
+body:has(.home-controls[data-period='evening']) {
+  --sky: #ffe3d4;
+}
+body:has(.home-controls) {
+  background-image: linear-gradient(var(--sky, #fcfaf6), #fcfaf6 300px);
+  background-repeat: no-repeat;
+}

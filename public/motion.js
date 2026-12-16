@@ -7,7 +7,9 @@ function play(element, frames, duration = 220) {
 }
 
 export function reveal(element, direction = 0) {
-  const start = direction ? `translateX(${direction * 36}px)` : 'translateY(7px)'
+  const start = direction
+    ? `translateX(${direction * 32}px) rotate(${direction * 1.5}deg) scale(.97)`
+    : 'translateY(7px)'
   play(element, [{ opacity: 0.35, transform: start }, { opacity: 1, transform: 'none' }])
 }
 

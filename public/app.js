@@ -87,7 +87,16 @@ const appliedFilters = () => ({
   liked: filter.liked && '只看收藏',
 })
 
+function mealTime() {
+  const hour = new Date().getHours()
+  if (hour >= 5 && hour < 10) return ['morning', '早上吃啥呢？']
+  if (hour >= 10 && hour < 15) return ['noon', '中午吃啥呢？']
+  if (hour >= 16 && hour < 21) return ['evening', '晚上吃啥呢？']
+  return ['anytime', '今天吃啥呢？']
+}
+
 function home() {
+  const [period, title] = mealTime()
   const applied = Object.entries(appliedFilters()).filter(([, value]) => value)
   const chips = [
     ['', 'Sparkles', '随便'],
@@ -105,8 +114,8 @@ function home() {
       class="${chosen ? 'active' : ''}">${icon(i)}${t || v}</button>`
   })
   const filters = btn('filters', '筛选', 'SlidersHorizontal', applied.length ? 'active soft' : 'soft')
-  let html = `<div class="home-controls${searchOpen ? ' expanded' : ''}">
-    ${heading('今天吃啥呢？', `<div class="tools-head">${toggle}${filters}</div>`)}
+  let html = `<div data-period="${period}" class="home-controls${searchOpen ? ' expanded' : ''}">
+    ${heading(title, `<div class="tools-head">${toggle}${filters}</div>`)}
     <div class="chips">${buttons.join('')}</div>
     ${searchBox(filter.query || '')}
     ${quickPlaces(data.preferred, filter.hall)}
@@ -602,6 +611,14 @@ document.addEventListener('click', async (ev) => {
   } catch (err) {
     b.disabled = false
     alert(err.message)
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  const controls = $('.home-controls')
+  if (!document.hidden && controls) {
+    const [period, title] = mealTime()
+    controls.dataset.period = period
+    controls.querySelector('h1').firstChild.textContent = title
   }
 })
 followKeyboard()
