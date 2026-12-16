@@ -1,3 +1,4 @@
+import { tally } from './votes.js'
 import { $, main, e, heading, btn, primary, photo, price, options, icon, dialog } from './ui.js'
 import { traits, match } from './food.js'
 import { places } from './places.js'
@@ -16,10 +17,10 @@ export function lobby(menu, recent) {
     `<section class="party panel">
       <img class="pair" src="images/pair.svg" alt="">
       <h2>一起吃，各点各的</h2>
-      <p>大家填口味和预算，挑一家都能去的餐厅。</p>
+      <p>填口味和预算，再投票决定去哪吃。</p>
       <div class="menu-coverage">${coverage(menu)}${fill}</div>
       <div class="inline">${resume}${btn('create', '发起饭局', 'UsersRound', 'primary')}</div>
-      <footer>拿到链接的朋友可以查看本次菜单、参考价、昵称和偏好。<br>最多 20 人，2 小时后自动结束。</footer>
+      <footer>拿到链接的朋友可以查看本次菜单、参考价、昵称、偏好和投票。<br>最多 20 人，2 小时后自动结束。</footer>
     </section>`
 }
 
@@ -110,7 +111,7 @@ function pickRow({ p, d, ok }, name) {
   </div>`
 }
 
-function suggestion(choice, member, count) {
+function suggestion(choice, member, count, winner) {
   const { hall, total, hits, picks } = choice
   const place = places.find((p) => p.hall === hall)
   const stamp = place
@@ -118,7 +119,7 @@ function suggestion(choice, member, count) {
     : icon('MapPin', 25)
   const mine = picks.find((pick) => pick.p.name === member.name)
   const rows = mine ? [mine, ...picks.filter((pick) => pick !== mine)] : picks
-  const plan = count > 1 ? btn('plan', '换个餐厅', 'RefreshCw') : ''
+  const plan = count > 1 && !winner ? btn('plan', '换个餐厅', 'RefreshCw') : ''
   const log = btn('mine', '记下我的菜', 'Check', 'primary')
   const cost = total === null ? '价格待确认' : '合计 ¥' + total.toFixed(2)
   return `<div class="shared-hall">
@@ -131,10 +132,16 @@ function suggestion(choice, member, count) {
 export function showPlans(room, member) {
   const options = match(room.menu, room.people)
   const choice = options[room.index] || options[0]
+  const { winner, voted } = tally(room.people, options)
+  const canVote = member.name && choice && room.people.length >= 2
+  const status = winner ? '已过半 · 查看投票' : `投票选餐厅 · ${voted}/${room.people.length}`
+  const vote = canVote ? btn('ballot', status, winner ? 'CircleCheck' : 'UsersRound', 'vote-entry') : ''
   const current = $('#plans .hall')?.textContent
   $('#plans').innerHTML = `<div class="row">
-    <h2>推荐方案</h2><span class="muted">${room.people.length} 人已加入</span>
-    </div>${choice ? suggestion(choice, member, options.length) : noPlan(room.people)}`
+    <h2>${winner ? '就去这家' : '推荐方案'}</h2>
+    ${vote || `<span class="muted">${room.people.length} 人已加入</span>`}
+    </div>${choice ? suggestion(choice, member, options.length, winner) : noPlan(room.people)}`
+  if ($('dialog[open] #ballot')) drawBallot(room, member)
   if (choice && choice.hall !== current) {
     reveal($('.shared-hall'))
     $('#announcement').textContent = '推荐餐厅 ' + choice.hall
@@ -160,6 +167,48 @@ export function invite(room, network) {
   const share = online && navigator.share ? btn('shareRoom', '分享邀请', 'Share2', 'soft full') : ''
   dialog(
     '邀请饭搭子',
-    `<p>${tip}</p>${share}${links.join('')}<p>持有链接的人可以查看本次菜单、参考价和成员偏好。</p>`,
+    `<p>${tip}</p>${share}${links.join('')}<p>持有链接的人可以查看本次菜单、参考价、偏好和投票。</p>`,
   )
+}
+
+export function drawBallot(room, member) {
+  const options = match(room.menu, room.people)
+  const { counts, needed, voted, winner } = tally(room.people, options)
+  const mine = room.people.find((p) => p.name === member.name)
+  let status = `${voted} 人已投 · 满 ${needed} 票确定`
+  if (winner) status = `${e(winner)}已过半`
+  else if (room.people.length < 2) status = '等朋友加入后再投票'
+  else if (voted === room.people.length) {
+    const totals = [...counts.values()].sort((a, b) => b - a)
+    const tie = totals[0] === totals[1] ? '平票' : '未过半'
+    status = `${voted} 人已投 · ${tie}，可以改投`
+  }
+  const rows = options.map(({ hall, picks, hits, total }) => {
+    const selected = mine?.vote === hall
+    const pick = picks.find(({ p }) => p === mine)
+    const voters = room.people.filter((p) => p.vote === hall).map((p) => e(p.name))
+    const cost = total === null ? '总价待确认' : '合计 ¥' + total.toFixed(2)
+    const note = pick ? `我的菜 · ${e(pick.d.name)}` : ''
+    return `<button type="button" class="ballot-option" aria-pressed="${selected}"
+      data-a="vote" data-id="${e(hall)}" ${mine && room.people.length >= 2 ? '' : 'disabled'}>
+      <span><strong>${e(hall)}</strong><small>${hits} 人口味匹配 · ${cost}</small>
+        <small>${note}</small>
+        ${voters.length ? `<small class="voters">${voters.join('、')}</small>` : ''}
+      </span>
+      <span class="vote-count">${counts.get(hall)} 票<small>${selected ? '撤回' : '投这家'}</small></span>
+    </button>`
+  })
+  const html = `<div role="status" class="ballot-status">${status}</div>
+    <small>每人一票，大家可见。点另一家改投，条件不符的票自动取消。</small>
+    <div class="ballot-list">${rows.join('') || '<p>暂时没有符合全员条件的餐厅。</p>'}</div>
+    ${btn('close', '返回方案', 'ArrowLeft', 'soft full')}`
+  if (!$('dialog[open] #ballot')) return dialog('投票选餐厅', `<div id="ballot">${html}</div>`, 'ballot-sheet')
+  const scroll = $('.ballot-list').scrollTop
+  const focused = document.activeElement?.dataset.id
+  $('#ballot').innerHTML = html
+  $('.ballot-list').scrollTop = scroll
+  if (focused) {
+    const buttons = [...document.querySelectorAll('.ballot-option')]
+    buttons.find((b) => b.dataset.id === focused)?.focus({ preventScroll: true })
+  }
 }

@@ -305,3 +305,88 @@
     font-size: 14px;
   }
 }
+
+.vote-entry {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: 22px;
+  color: #256448;
+  background: #eaf5ec;
+  font-size: 14px;
+}
+.ballot-sheet[open],
+#ballot {
+  display: flex;
+  flex-direction: column;
+}
+#ballot {
+  min-height: 0;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ballot-status {
+  color: #266345;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.ballot-list {
+  min-height: 80px;
+  max-height: 55dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 4px;
+}
+.ballot-option {
+  width: 100%;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.ballot-option + .ballot-option {
+  margin-top: 8px;
+}
+.ballot-option small {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.vote-count {
+  flex: none;
+  text-align: center;
+  font-weight: 700;
+  color: var(--accent);
+}
+.ballot-option[aria-pressed='true'] {
+  background: #f1f9ee;
+  border-color: #82ac87;
+}
+.ballot-option[aria-pressed='true'] .vote-count,
+.ballot-option .voters {
+  color: #246349;
+}
+@media (max-width: 367px) {
+  .vote-entry {
+    padding-inline: 9px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 740px) and (display-mode: browser) and (max-height: 650px) {
+  main:has(.room) .heading {
+    margin-block: 8px;
+  }
+  .room {
+    gap: 8px;
+  }
+  .room .picks {
+    max-height: clamp(92px, 100svh - 368px - var(--bottom) - var(--top), 220px);
+  }
+  .vote-entry {
+    min-height: 38px;
+  }
+}

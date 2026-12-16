@@ -573,13 +573,13 @@ form .actions {
   html {
     scroll-padding-bottom: calc(var(--bar) + var(--bottom) + 12px);
   }
-  body:has(.home-controls) header {
+  body:has(.home-controls, .room) header {
     border: 0;
   }
-  body:has(.home-controls) .bar {
+  body:has(.home-controls, .room) .bar {
     height: 0;
   }
-  body:has(.home-controls) :is(.brand, #place) {
+  body:has(.home-controls, .room) :is(.brand, #place) {
     display: none;
   }
   .home-controls:not(.expanded) h1 {

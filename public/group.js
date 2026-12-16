@@ -2,7 +2,7 @@ import { $, main, modal, e, uid, btn, empty, toast, confirmLog } from './ui.js'
 import { compareDialog } from './exchange.js'
 import { menuKey, roomSnapshot } from './menu-merge.js'
 import { match } from './food.js'
-import { lobby, roomPage, showMember, showPlans, invite } from './group-view.js'
+import { lobby, roomPage, showMember, showPlans, drawBallot, invite } from './group-view.js'
 
 let active
 const lastRoom = 'eat:lastRoom'
@@ -146,7 +146,7 @@ async function participate(values) {
     const updated = await api(session.id, { ...values, token }, session.controller.signal)
     if (!current(session)) return
     if (updated.version >= session.room.version) session.room = updated
-    if (!values.cycle) {
+    if (!values.cycle && !Object.hasOwn(values, 'vote')) {
       session.member = values.leave ? { token } : { ...values, token }
       roomStorage(memberKey(session.id), JSON.stringify(session.member))
       showMember(session.member, session.room.menu)
@@ -229,6 +229,18 @@ export async function roomAction(a, b, menu, preferred) {
       return showMember(active.member, active.room.menu, !$('#profile').classList.contains('editing'))
     case 'leave':
       return participate({ leave: true })
+    case 'ballot':
+      return drawBallot(active.room, active.member)
+    case 'vote': {
+      const vote = b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.id
+      b.disabled = true
+      try {
+        await participate({ vote })
+      } finally {
+        b.disabled = false
+      }
+      return
+    }
     case 'plan':
       return participate({ cycle: true })
     case 'mine':
