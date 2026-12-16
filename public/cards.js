@@ -23,20 +23,23 @@ export function card(d, liked, edit = false) {
   </article>`
 }
 
-export function hero(d, { liked, last, frequent, index, count }) {
+export function hero(d, { liked, last, reason, index, count }) {
   const tags = d.tags.map((t) => `<span>${e(t)}</span>`)
   if (d.price != null && d.price <= 12) tags.push('<span>经济实惠</span>')
   if (last) {
     const date = new Date(last.time).toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })
     tags.push(`<small>上次吃是 ${date}</small>`)
-  } else if (!tags.length && frequent) tags.push('<small>常去餐厅</small>')
-  const label = `<div class="label">${icon('Sparkles', 16)} 本餐推荐</div>`
+  }
+  const label = `<button type="button" class="label" data-a="why" aria-haspopup="dialog"
+    aria-label="查看推荐理由，${e(reason || '本餐推荐')}">
+    ${icon('Sparkles', 16)}${e(reason || '本餐推荐')}${icon('ChevronRight', 13)}</button>`
   return `<section class="hero" aria-label="本餐推荐">
     <div class="cover">
       ${photo(d)}
       ${label}
       ${heart(d, liked)}
       <span class="caption">${d.pic < 0 ? '实拍待补' : 'AI 示意'}</span>
+      <span class="gesture" aria-hidden="true">${count > 1 ? '← 换菜　' : ''}选它 →</span>
       <span class="position">${index + 1} / ${count}</span>
     </div>
     <div class="details">

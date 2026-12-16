@@ -998,3 +998,20 @@ select:focus-visible {
   font-size: 14px;
   background: #fff1dc;
 }
+
+.label svg:last-child {
+  fill: none;
+}
+.gesture {
+  display: none;
+}
+.reasons {
+  padding: 12px 14px 12px 32px;
+  border-radius: 16px;
+  background: var(--peach);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.reasons li::marker {
+  color: var(--accent);
+}

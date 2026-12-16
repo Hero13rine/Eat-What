@@ -14,7 +14,7 @@ import {
   dialog,
   confirmLog,
 } from './ui.js'
-import { rank, alternatives, traits, dish } from './food.js'
+import { rank, recommend, alternatives, traits, dish } from './food.js'
 import { catalog, isBuiltin } from './catalog.js'
 import { places } from './places.js'
 import { quickPlaces, preferences } from './location.js'
@@ -47,8 +47,14 @@ let page,
 const current = () => data.menu.find((x) => x.id === selected)
 const liked = (id) => data.likes.includes(id)
 const halls = () => [...new Set(data.menu.map((d) => d.hall))]
-const pools = (criteria = filter) =>
-  rank(data.menu, { ...criteria, daily: true, preferred: data.preferred }, data.history, data.likes)
+const picks = (criteria = filter) =>
+  recommend(
+    data.menu,
+    { ...criteria, daily: true, explore: true, preferred: data.preferred },
+    data.history,
+    data.likes,
+  )
+const pools = (criteria) => picks(criteria).list
 
 function searchBox(value) {
   return `<label class="search">${icon('Search')}
@@ -151,8 +157,8 @@ function noMatches() {
 }
 
 function recommendations(direction = 0) {
-  const list = pools(),
-    d = list.find((x) => x.id === selected) || list[0]
+  const { list, reasons, last } = picks()
+  const d = list.find((x) => x.id === selected) || list[0]
   selected = d?.id
   const target = $('#recommendations')
   updateCount(list.length)
@@ -161,13 +167,11 @@ function recommendations(direction = 0) {
     return
   }
   const suggestions = alternatives(list, d, offset)
-  const now = Date.now()
-  const last = data.history.find((h) => h.d.id === d.id && h.time <= now)
   const index = list.indexOf(d)
   let html = hero(d, {
     liked: liked(d.id),
-    last,
-    frequent: data.preferred.includes(d.hall),
+    last: last.get(d.id),
+    reason: reasons.get(d.id)[0]?.[0],
     index,
     count: list.length,
   })
@@ -177,7 +181,10 @@ function recommendations(direction = 0) {
 <div class="grid">${suggestions.map((d) => card(d, liked(d.id))).join('')}</div>`
   const focused = document.activeElement?.matches('[data-a=next]')
   target.innerHTML = html + notice()
-  if (list.length > 1) swipe($('.cover'), cycle)
+  swipe($('.cover'), list.length > 1, (direction) => {
+    if (direction > 0) cycle(1)
+    else confirmLog(d, true)
+  })
   if (direction) {
     reveal($('.hero'), direction)
     $('#announcement').textContent = `${d.name}，${d.hall}，第 ${index + 1} 项，共 ${list.length} 项`
@@ -476,13 +483,33 @@ document.addEventListener('click', async (ev) => {
       case 'like': {
         save({ likes: liked(id) ? data.likes.filter((v) => v !== id) : [...data.likes, id] })
         toast(liked(id) ? '已收藏到食库' : '已取消收藏')
-        if ((page === 'menu' && !onlyLikes) || (page === 'home' && !filter.liked)) {
+        if (page === 'home' && !filter.liked) {
+          recommendations()
+          const heart = $(`[data-a=like][data-id="${id}"]`)
+          heart?.focus({ preventScroll: true })
+          pop(heart?.querySelector('svg'))
+          return
+        }
+        if (page === 'menu' && !onlyLikes) {
           b.setAttribute('aria-pressed', liked(id))
           pop(b.querySelector('svg'))
           b.ariaLabel = (liked(id) ? '取消收藏' : '收藏') + data.menu.find((d) => d.id === id).name
           return
         }
         break
+      }
+      case 'why': {
+        const d = current()
+        const why = picks().reasons.get(d.id)
+        const explanation = why.map(([, text]) => `<li>${e(text)}</li>`).join('')
+        return dialog(
+          '为什么推荐这道？',
+          `<strong>${e(d.name)}</strong>
+          <ul class="reasons">${explanation || '<li>符合当前条件，同分的菜每天轮换。</li>'}</ul>
+          <p>近 30 天记满 3 顿后，会参考常吃的口味和餐厅。记满 3 笔实付后，也会参考花费。</p>
+          <small>只在本机计算。滑动、浏览和取消确认都不会记为吃过。</small>
+          ${btn('close', '知道了', 'Check', 'primary full')}`,
+        )
       }
       case 'eat':
         return confirmLog(current(), true)

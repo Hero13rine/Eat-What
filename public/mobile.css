@@ -642,3 +642,30 @@ form .actions {
     padding-block: 6px;
   }
 }
+
+.cover .label::before {
+  content: '';
+  position: absolute;
+  inset: -9px -4px;
+}
+.gesture {
+  position: absolute;
+  display: block;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 20px;
+  color: white;
+  background: #302219b8;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.gesture[data-intent='skip'] {
+  background: var(--accent);
+}
+.gesture[data-intent='pick'] {
+  background: #246349;
+}

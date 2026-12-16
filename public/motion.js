@@ -15,39 +15,58 @@ export function pop(element) {
   play(element, [{ transform: 'scale(.8)' }, { transform: 'scale(1.24)' }, { transform: 'none' }], 280)
 }
 
-// 保留原生上下滚动、捏合和屏幕边缘返回手势。只在松手时换菜。
-export function swipe(cover, change) {
+// 保留原生上下滚动、捏合和屏幕边缘返回手势。只在松手时换菜或打开确认框。
+export function swipe(cover, canSkip, change) {
   let drag = null
   const image = cover.querySelector('img')
+  const hint = cover.querySelector('.gesture')
+  const idle = hint.textContent
+  const threshold = 54
   const reset = () => {
     drag = null
     image.style.transform = ''
+    hint.textContent = idle
+    delete hint.dataset.intent
   }
   cover.classList.add('swipeable')
   cover.onpointerdown = (ev) => {
     if (!ev.isPrimary) return reset()
-    if (ev.pointerType === 'mouse' || ev.target.closest('button, a')) return
+    if (ev.pointerType === 'mouse') return
     if (ev.clientX < 22 || ev.clientX > innerWidth - 22) return
     drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY }
-    cover.setPointerCapture(ev.pointerId)
   }
   cover.onpointermove = (ev) => {
     if (drag?.id !== ev.pointerId) return
     const dx = ev.clientX - drag.x
     const dy = ev.clientY - drag.y
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return reset()
-    if (reduced.matches || Math.abs(dx) < 6) return
+    if (Math.abs(dx) < 6 || (dx < 0 && !canSkip)) {
+      hint.textContent = idle
+      delete hint.dataset.intent
+      image.style.transform = ''
+      return
+    }
+    // 轻点仍交给收藏和理由按钮。横拖时再由整张图接管，避免误点。
+    cover.setPointerCapture(ev.pointerId)
+    const ready = Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.5
+    hint.textContent = ready ? (dx < 0 ? '松手换菜' : '松手去确认') : idle
+    hint.dataset.intent = ready ? (dx < 0 ? 'skip' : 'pick') : ''
+    if (reduced.matches) return
     const shift = Math.min(27, Math.max(-27, dx * 0.17))
     image.style.transform = `translateX(${shift}px) scale(1.035)`
   }
-  cover.onpointercancel = cover.onlostpointercapture = reset
+  cover.onpointercancel = reset
+  cover.onlostpointercapture = (ev) => {
+    if (ev.target === cover) reset()
+  }
   cover.onpointerup = (ev) => {
     if (drag?.id !== ev.pointerId) return
     const dx = ev.clientX - drag.x
     const dy = ev.clientY - drag.y
     const start = image.style.transform
     reset()
-    if (Math.abs(dx) >= 46 && Math.abs(dx) > Math.abs(dy) * 1.5) change(dx < 0 ? 1 : -1)
+    if ((dx > 0 || canSkip) && Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.5)
+      change(dx < 0 ? 1 : -1)
     else if (start) play(image, [{ transform: start }, { transform: 'none' }], 170)
   }
 }

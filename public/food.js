@@ -1,3 +1,4 @@
+import { taste } from './taste.js'
 import { searchQuery } from './search.js'
 
 export const traits = ['清淡', '香辣', '高蛋白', '米饭', '面食', '小吃']
@@ -45,26 +46,53 @@ function rotateTies(list, score, now) {
   return result
 }
 
-export function rank(menu, filter, history = [], likes = [], now = Date.now()) {
-  const cutoff = now - 48 * 3600000
-  const recent = new Set(history.filter((h) => h.time > cutoff && h.time <= now).map((h) => h.d.id))
+export function recommend(menu, filter, history = [], likes = [], now = Date.now()) {
+  const profile = taste(history, now)
   const favorites = new Set(likes)
   const preferred = new Set(filter.preferred)
-  const score = (d) =>
-    2 * Number(favorites.has(d.id)) + Number(preferred.has(d.hall)) - 4 * Number(recent.has(d.id))
+  const scores = new Map()
+  const reasons = new Map()
+  const score = (d) => scores.get(d.id)
   const matches = searchQuery(filter.query)
-  const list = menu
-    .filter(
-      (d) =>
-        matches(d) &&
-        (!filter.mild || !d.tags.includes('香辣')) &&
-        (!filter.tag || d.tags.includes(filter.tag)) &&
-        (!filter.hall || d.hall === filter.hall) &&
-        withinBudget(d, filter.max) &&
-        (!filter.liked || favorites.has(d.id)),
+  const list = menu.filter(
+    (d) =>
+      matches(d) &&
+      (!filter.mild || !d.tags.includes('香辣')) &&
+      (!filter.tag || d.tags.includes(filter.tag)) &&
+      (!filter.hall || d.hall === filter.hall) &&
+      withinBudget(d, filter.max) &&
+      (!filter.liked || favorites.has(d.id)),
+  )
+  for (const d of list) {
+    const { points, reasons: why } = profile.affinity(d)
+    const favorite = favorites.has(d.id)
+    const usual = preferred.has(d.hall)
+    const recent = profile.recent(d)
+    // 近期惩罚大于所有正向权重之和，任何筛选下都保留可选项。
+    scores.set(d.id, points + (favorite ? 8 : 0) + (usual ? 4 : 0) - (recent ? 20 : 0))
+    if (favorite) why.unshift(['你的收藏', '你收藏过这道菜。'])
+    if (usual) why.push(['常去餐厅', '这里在你的常去餐厅列表里。'])
+    if (recent) why.unshift(['两天内吃过', '这道菜排在其他选择之后，想再吃也可以选。'])
+    reasons.set(d.id, why)
+  }
+  list.sort((a, b) => score(b) - score(a))
+  const ordered = filter.daily ? rotateTies(list, score, now) : list
+  // 只在首页浏览时留一个尝鲜位，不介入主动搜索、收藏列表或饭局。
+  if (filter.explore && profile.ready && !filter.query?.trim() && !filter.liked) {
+    const index = ordered.findIndex((d, i) =>
+      i >= 3 && !favorites.has(d.id) && !profile.last.has(d.id) && !preferred.has(d.hall),
     )
-    .sort((a, b) => score(b) - score(a))
-  return filter.daily ? rotateTies(list, score, now) : list
+    if (index >= 3 && !profile.recent(ordered[2]) && !favorites.has(ordered[3].id)) {
+      const [fresh] = ordered.splice(index, 1)
+      ordered.splice(3, 0, fresh)
+      reasons.get(fresh.id).unshift(['换个口味', '这家不在常去列表里，这道菜还没有本机就餐记录。'])
+    }
+  }
+  return { list: ordered, reasons, last: profile.last }
+}
+
+export function rank(menu, filter, history, likes, now) {
+  return recommend(menu, filter, history, likes, now).list
 }
 
 // 只调整候选卡顺序，保留同一道菜的不同窗口。
