@@ -53,6 +53,10 @@ let page,
 const current = () => data.menu.find((x) => x.id === selected)
 const liked = (id) => data.likes.includes(id)
 const halls = () => [...new Set(data.menu.map((d) => d.hall))]
+function pruneHalls() {
+  const available = halls()
+  filter.halls = filter.halls?.filter((hall) => available.includes(hall))
+}
 // 个人偏好只放在本机快照里，菜单、饭局和历史记录不携带便签。
 const personal = (id) => data.reminders?.find((item) => item.id === id)
 const blocked = () => new Set(data.reminders?.filter((item) => item.blocked).map((item) => item.id))
@@ -477,7 +481,7 @@ document.addEventListener('submit', async (ev) => {
       if (note || x.blocked) reminders.push({ id: d.id, note, blocked: !!x.blocked })
       save({ reminders, menu: old ? data.menu.map((item) => (item === old ? d : item)) : [d, ...data.menu] })
       selected = d.id
-      filter = {}
+      pruneHalls()
       term = ''
       onlyLikes = false
       const changed = f.picture !== undefined || (old && old.name !== d.name)
@@ -710,7 +714,7 @@ document.addEventListener('click', async (ev) => {
           likes: data.likes.filter((k) => kept.has(k)),
           reminders: data.reminders?.filter((item) => kept.has(item.id)),
         })
-        filter = {}
+        pruneHalls()
         modal.close()
         render()
         if (!(await updatePhotos(removed))) toast('已移除菜品，照片清理失败')

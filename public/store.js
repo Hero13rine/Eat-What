@@ -51,6 +51,15 @@ function verify(data) {
   )
     throw Error('本地数据格式异常')
   for (const item of data.menu) dish(item)
+  if (data.reminders !== undefined) {
+    const valid = (item) =>
+      typeof item?.id === 'string' &&
+      typeof item.blocked === 'boolean' &&
+      typeof item.note === 'string' &&
+      item.note.length <= 48
+    if (!Array.isArray(data.reminders) || !data.reminders.every(valid))
+      throw Error('本地便签格式异常')
+  }
   const recordIds = new Set()
   for (const { id, time, d } of data.history) {
     if (typeof id !== 'string' || !id || recordIds.has(id)) throw Error('记录编号异常')

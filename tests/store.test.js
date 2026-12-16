@@ -99,3 +99,19 @@ test('只给新用户加载公开食库，异常或重复数据回退，不能�
   fresh.save({ menu: [] })
   assert.deepEqual(openProfile(() => storage, menu).data.menu, [])
 })
+
+test('旧快照可补存便签，损坏的偏好只读回退且不覆盖原始内容', () => {
+  const storage = memory()
+  const { data, save } = openProfile(() => storage)
+  const item = { id: data.menu[0].id, note: '少油', blocked: true }
+  save({ reminders: [item] })
+  assert.deepEqual(openProfile(() => storage).data.reminders, [item])
+  for (const reminders of [{}, [null], [{ ...item, blocked: 'false' }], [{ ...item, note: 1 }]]) {
+    const raw = JSON.stringify({ ...data, reminders })
+    storage.setItem('eat-what:v4', raw)
+    const profile = openProfile(() => storage)
+    assert.ok(profile.warning)
+    assert.throws(() => profile.save({ reminders: [] }), /无法读取/)
+    assert.equal(storage.getItem('eat-what:v4'), raw)
+  }
+})
