@@ -564,3 +564,81 @@ form .actions {
     }
   }
 }
+
+/* 浏览器工具栏展开时也能一屏选餐。主屏幕独立窗口保留完整品牌栏。 */
+@media (display-mode: browser) {
+  :root {
+    --bar: 50px;
+  }
+  html {
+    scroll-padding-bottom: calc(var(--bar) + var(--bottom) + 12px);
+  }
+  body:has(.home-controls) header {
+    border: 0;
+  }
+  body:has(.home-controls) .bar {
+    height: 0;
+  }
+  body:has(.home-controls) :is(.brand, #place) {
+    display: none;
+  }
+  .home-controls:not(.expanded) h1 {
+    padding-left: 41px;
+    background: url(logo.svg) left center / 34px auto no-repeat;
+  }
+  .home-controls {
+    margin-top: 10px;
+  }
+  nav a {
+    flex-direction: row;
+    gap: 5px;
+  }
+  nav a svg {
+    width: 19px;
+    height: 19px;
+  }
+  nav::before {
+    height: 36px;
+    transform: translateX(calc(var(--tab) * 100%)) scaleX(.91);
+  }
+  /* 使用工具栏完全展开时的高度，滚动时避免图片跟着浏览器伸缩。 */
+  .cover {
+    --space: 456px;
+    height: clamp(
+      94px,
+      100svh - var(--space) - var(--top) - var(--bottom) - var(--filter-height, 0px),
+      min(60vw, 302px)
+    );
+  }
+  .filters + #recommendations {
+    --filter-height: 44px;
+  }
+}
+@media (display-mode: browser) and (max-width: 367px) {
+  .home-controls:not(.expanded) h1 {
+    padding-left: 32px;
+    background-size: 28px auto;
+    font-size: 21px;
+  }
+  nav a {
+    gap: 3px;
+  }
+  nav a svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (display-mode: browser) and (max-height: 685px) {
+  .cover {
+    --space: 418px;
+  }
+}
+@media (max-height: 590px) {
+  #filter {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  #filter #filter-stats {
+    padding-block: 6px;
+  }
+}

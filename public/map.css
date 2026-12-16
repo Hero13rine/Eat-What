@@ -336,6 +336,26 @@
     height: 45px;
   }
 }
+@media (max-width: 740px) and (max-height: 570px) {
+  /* 确认按钮已包含餐厅名，短屏将重复的预览标题留给地图。 */
+  .pick-info .stamp,
+  .pick-info strong {
+    display: none;
+  }
+  .pick-info div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pick-info small {
+    flex: none;
+    margin: 0;
+  }
+  .pick-info,
+  .pick-info p {
+    margin: 0 0 3px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .map-tag.selected .stamp {
     animation: stamp-in 260ms ease-out;

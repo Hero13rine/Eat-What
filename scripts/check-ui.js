@@ -25,7 +25,7 @@ async function firstScreen(page) {
     const issues = []
     for (let i = 0; i < count; i++) {
       const bottom = $('[data-a=eat]').getBoundingClientRect().bottom
-      if (bottom > $('nav').getBoundingClientRect().top || document.body.scrollWidth > innerWidth)
+      if (bottom + 12 > $('nav').getBoundingClientRect().top || document.body.scrollWidth > innerWidth)
         issues.push($('.title h2').textContent)
       $('[data-a=next]').click()
     }
@@ -144,13 +144,24 @@ await withBrowser(async (open, base) => {
   await keyboard(small)
   await chooseMeal(small)
   await small.close()
+  // 浏览器工具栏展开后，只剩下较矮的可见区域。
+  const short = await open(375, 500)
+  await firstScreen(short)
+  await short.tap('[data-a=filters]')
+  await short.visible('#filter')
+  const fits = await short.evaluate(() => {
+    const button = document.querySelector('#filter .primary').getBoundingClientRect()
+    return button.bottom <= innerHeight - 8
+  })
+  assert.ok(fits, '短屏的筛选确认按钮被工具栏挡住')
+  await short.close()
   const map = await open(375, 667, { hash: '#map' })
   await visibleMap(map)
   await map.close()
   const phone = await open(390, 844)
   await firstScreen(phone)
   await chooseMeal(phone)
-  console.log('通过 320 / 390 手机首屏、滑动、地图、模拟键盘、搜索、预算和实付')
+  console.log('通过 320 / 375 / 390 手机首屏、滑动、地图、模拟键盘、搜索、预算和实付')
   await mealTogether(phone, open, base)
   console.log('通过 /eat/ 双会话邀请、同步、换餐厅、补参考价和退出')
 })
