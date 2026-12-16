@@ -77,7 +77,8 @@ function roomError(session, error) {
     roomStorage(memberKey(session.id), null)
   }
   const message = error.status ? e(error.message) : '暂时无法连接饭局，请检查网络后重试'
-  main.innerHTML = empty(message, btn('back', '返回饭搭子', 'ArrowLeft'))
+  const retry = error.status ? '' : btn('retryRoom', '重新连接', 'RefreshCw', 'primary', session.id)
+  main.innerHTML = empty(message, retry + btn('back', '返回饭搭子', 'ArrowLeft'))
 }
 
 // 页面可见时才同步。网络暂时不可用时保留最后的方案，重试间隔最长 30 秒。
@@ -119,6 +120,7 @@ export async function loadRoom(id) {
   active = session
   const { signal } = session.controller
   try {
+    if (!navigator.onLine) throw Error('已离线')
     const [room, network] = await Promise.all([
       api(id, null, signal),
       fetch('api/network', { signal }).then((res) => res.json()),
@@ -245,6 +247,8 @@ export async function roomAction(a, b, menu, preferred) {
       return participate({ cycle: true })
     case 'mine':
       return logMine(active.room, active.member, menu)
+    case 'retryRoom':
+      return loadRoom(b.dataset.id)
     case 'back':
       location.hash = 'group'
       return

@@ -1,3 +1,4 @@
+import { offlineWorker } from './server/offline.js'
 import { execFile } from 'node:child_process'
 import { catalog } from './public/catalog.js'
 import { readCatalog } from './server/catalog.js'
@@ -17,6 +18,7 @@ const types = {
   '.webp': 'image/webp',
 }
 export function app(lan = false, origin = '', db = null) {
+  const worker = offlineWorker()
   const request = createRooms()
   const ips = () =>
     lan
@@ -51,6 +53,10 @@ export function app(lan = false, origin = '', db = null) {
           : !['localhost', '127.0.0.1', ...ips()].includes(req.headers.host?.split(':')[0])
       )
         return json({ error: '无效地址' }, 403)
+      if (path === '/sw.js') {
+        res.setHeader('Content-Type', 'text/javascript; charset=utf-8')
+        return res.end(worker)
+      }
       if (!path.startsWith('/api/')) {
         const file = path === '/' ? '/index.html' : path
         if (!/^\/(images\/)?[a-z0-9-]+\.[a-z]+$/.test(file) || !types[extname(file)])

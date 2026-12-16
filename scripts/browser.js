@@ -160,7 +160,20 @@ async function openPage(send, base, width, height, { hash = '', init } = {}) {
   const navigation = await cmd('Page.navigate', { url: base + hash })
   assert.ok(!navigation.errorText)
   await visible('main h1')
-  return { evaluate, until, visible, text, fill, touch, tap, close }
+  const offline = (value) =>
+    cmd('Network.emulateNetworkConditions', {
+      offline: value,
+      latency: 0,
+      downloadThroughput: value ? 0 : -1,
+      uploadThroughput: value ? 0 : -1,
+    })
+  async function reload() {
+    await cmd('Network.setCacheDisabled', { cacheDisabled: true })
+    await evaluate(() => document.querySelector('main').replaceChildren())
+    await cmd('Page.reload')
+    await visible('main h1')
+  }
+  return { evaluate, until, visible, text, fill, touch, tap, close, offline, reload }
 }
 
 export async function withBrowser(run) {

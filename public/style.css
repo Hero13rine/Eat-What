@@ -1029,3 +1029,46 @@ body:has(.home-controls) {
   background-image: linear-gradient(var(--sky, #fcfaf6), #fcfaf6 300px);
   background-repeat: no-repeat;
 }
+
+.app-link {
+  min-height: 44px;
+  font-size: 14px;
+  color: #39684f;
+}
+dialog > .app-link {
+  width: 100%;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: #eff6eb;
+}
+.app-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  margin: 12px 0;
+  border-radius: 17px;
+  background: linear-gradient(112deg, #fff1d8, #ffe4c6);
+}
+.app-card strong {
+  font-size: 20px;
+}
+#app-state {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.ready #app-state {
+  color: #265e40;
+}
+#app-info p {
+  margin-block: 12px;
+}
+#app-info [hidden],
+.offline-tip,
+.offline .party .inline {
+  display: none;
+}
+.offline .offline-tip {
+  display: block;
+  color: var(--accent);
+}

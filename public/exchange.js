@@ -1,10 +1,11 @@
+import { appLink } from './offline.js'
 import { $, modal, e, btn, dialog, primary } from './ui.js'
 import { compareMenus, exportItems } from './menu-merge.js'
 
 export function manageMenu() {
   dialog(
     '管理食库',
-    `<p>菜单文件只包含菜名、餐厅、位置、标签和参考价。导入前可以逐项确认。</p>
+    `${appLink()}<p>菜单文件只包含菜名、餐厅、位置、标签和参考价。导入前可以逐项确认。</p>
     <div class="actions">${btn('export', '导出菜单', 'Share2')}${btn('import', '导入菜单', 'Plus')}</div>
     <input type="file" id="pack" accept=".json,application/json" hidden>
     <p>移除内置食库会同时移除修改过的内置菜品。自己添加的菜和历史记录会保留。</p>

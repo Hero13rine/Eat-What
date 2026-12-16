@@ -19,9 +19,11 @@ export function lobby(menu, recent) {
       <h2>一起吃，各点各的</h2>
       <p>填口味和预算，再投票决定去哪吃。</p>
       <div class="menu-coverage">${coverage(menu)}${fill}</div>
+      <p class="offline-tip">已离线，联网后可发起或加入饭局。</p>
       <div class="inline">${resume}${btn('create', '发起饭局', 'UsersRound', 'primary')}</div>
       <footer>拿到链接的朋友可以查看本次菜单、参考价、昵称、偏好和投票。<br>最多 20 人，2 小时后自动结束。</footer>
     </section>`
+  $('[data-a=create]').disabled = !navigator.onLine
 }
 
 export function roomPage(room) {

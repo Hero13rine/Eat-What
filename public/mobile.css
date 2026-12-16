@@ -565,8 +565,8 @@ form .actions {
   }
 }
 
-/* 浏览器工具栏展开时也能一屏选餐。主屏幕独立窗口保留完整品牌栏。 */
-@media (display-mode: browser) {
+/* 浏览器工具栏展开时也能一屏选餐。高度充足的主屏幕独立窗口保留完整品牌栏。 */
+@media (display-mode: browser), (max-height: 650px) {
   :root {
     --bar: 50px;
   }
@@ -614,7 +614,7 @@ form .actions {
     --filter-height: 44px;
   }
 }
-@media (display-mode: browser) and (max-width: 367px) {
+@media (max-width: 367px) and (display-mode: browser), (max-width: 367px) and (max-height: 650px) {
   .home-controls:not(.expanded) h1 {
     padding-left: 32px;
     background-size: 28px auto;
@@ -628,7 +628,7 @@ form .actions {
     height: 16px;
   }
 }
-@media (display-mode: browser) and (max-height: 685px) {
+@media (max-height: 685px) {
   .cover {
     --space: 418px;
   }

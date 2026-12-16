@@ -1,3 +1,4 @@
+import { appLink, mobileApp, showApp } from './offline.js'
 import { bindPhoto, openPhotos, storeShots } from './photos.js'
 import {
   $,
@@ -16,7 +17,7 @@ import {
   confirmLog,
 } from './ui.js'
 import { rank, recommend, alternatives, traits, dish } from './food.js'
-import { isBuiltin } from './catalog.js'
+import { catalog, isBuiltin } from './catalog.js'
 import { places } from './places.js'
 import { quickPlaces, preferences } from './location.js'
 import { locationDialog } from './map.js'
@@ -36,7 +37,7 @@ const pages = {
   menu: ['BookOpen', '食库'],
   history: ['History', '干饭记录'],
 }
-const initialMenu = publicMenu()
+const initialMenu = navigator.onLine ? publicMenu() : Promise.resolve(catalog)
 const photosReady = openPhotos()
 const { data, save, warning } = hasProfile() ? openProfile() : openProfile(undefined, await initialMenu)
 if (warning) $('#storage-warning').textContent = warning
@@ -213,7 +214,7 @@ function cycle(direction) {
 }
 
 const notice = () =>
-  '<footer>校方指南与校园分享 · 图片为示意 · 供应和价格以现场为准</footer>'
+  `<footer>校方指南与校园分享 · 未标实拍的配图仅供参考 · 供应和价格以现场为准<br>${appLink()}</footer>`
 function library() {
   main.innerHTML =
     heading('我的食库', btn('add', '添加菜品', 'Plus', 'primary')) +
@@ -345,6 +346,10 @@ function route() {
   // 标题提示切页，快速搜索时可直接操作下方列表。
   reveal($('main h1'))
   window.scrollTo(0, 0)
+  if (k === 'app') {
+    window.history.replaceState(null, '', '#home')
+    showApp()
+  }
   if (k === 'map') {
     window.history.replaceState(null, '', '#home')
     showMap()
@@ -448,6 +453,8 @@ document.addEventListener('click', async (ev) => {
   const { a, id } = b.dataset
   try {
     switch (a) {
+      case 'appInfo':
+        return showApp()
       case 'location':
         return showMap()
       case 'preferences':
@@ -657,4 +664,5 @@ document.addEventListener('visibilitychange', () => {
 })
 followKeyboard()
 await photosReady
+mobileApp()
 route()
