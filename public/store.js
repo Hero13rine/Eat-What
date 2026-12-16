@@ -5,7 +5,7 @@ import { dish } from './food.js'
 
 const storageKey = 'eat-what:v4'
 const legacyKey = 'chishane-v1'
-export function migrate(previous) {
+export function migrate(previous, initialMenu = catalog) {
   const data = previous ?? { menu: [], likes: [], history: [], campus: '西电 · 南校区' }
   const unchanged = (d) =>
     samples.some(
@@ -20,7 +20,7 @@ export function migrate(previous) {
     )
   // 用户修改、收藏过的旧条目保留；旧版原始数据仍留在旧键内。
   const custom = data.menu.filter((d) => !unchanged(d) || data.likes.includes(d.id))
-  return { ...data, preferred: [...usual], menu: [...custom, ...structuredClone(catalog)] }
+  return { ...data, preferred: [...usual], menu: [...custom, ...structuredClone(initialMenu)] }
 }
 
 // 只补新增项，不覆盖原有价格、恢复旧菜或改写主动清空的食库。
@@ -34,10 +34,13 @@ export function upgrade(data) {
   return { ...data, preferred: data.preferred ?? [...usual], menu: [...data.menu, ...structuredClone(fresh)] }
 }
 
-function read(storage, snapshot) {
+function read(storage, snapshot, initialMenu) {
   if (snapshot !== null) return JSON.parse(snapshot)
   const old = storage.getItem('eat-what:v2')
-  return old !== null ? upgrade(JSON.parse(old)) : migrate(JSON.parse(storage.getItem(legacyKey)))
+  if (old !== null) return upgrade(JSON.parse(old))
+  const legacy = storage.getItem(legacyKey)
+  if (legacy !== null) return migrate(JSON.parse(legacy))
+  return migrate(null, initialMenu)
 }
 
 function verify(data) {
@@ -58,12 +61,12 @@ function verify(data) {
 }
 
 // 先一次性写入新快照，写入成功才更新页面使用的对象。保留旧键以便回退。
-export function openProfile(getStorage = () => localStorage) {
+export function openProfile(getStorage = () => localStorage, initialMenu = catalog) {
   let storage, snapshot, data
   try {
     storage = getStorage()
     snapshot = storage.getItem(storageKey)
-    data = read(storage, snapshot)
+    data = read(storage, snapshot, initialMenu)
     verify(data)
   } catch {
     const warning = '无法读取本机数据，暂时只展示内置食库。请检查浏览器存储，原数据未改动。'
@@ -90,4 +93,27 @@ export function openProfile(getStorage = () => localStorage) {
   }
 
   return { data, save }
+}
+
+export function hasProfile() {
+  try {
+    return [storageKey, 'eat-what:v2', legacyKey].some((key) => localStorage.getItem(key) !== null)
+  } catch {
+    return true // 由 openProfile 展示存储错误。
+  }
+}
+
+// 只用于首次选餐和用户主动补回内置菜。旧记录仍以本机快照为准。
+export async function publicMenu(request = fetch) {
+  try {
+    const response = await request('api/catalog', { signal: AbortSignal.timeout(1500) })
+    if (!response.ok) return catalog
+    const rows = await response.json()
+    if (!Array.isArray(rows) || !rows.length || rows.length > 300) return catalog
+    const menu = rows.map(dish)
+    if (new Set(menu.map((d) => d.id)).size === menu.length) return menu
+  } catch {
+    // 弱网、旧版服务器或格式异常时用随页面分发的食库。
+  }
+  return catalog
 }

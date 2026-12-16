@@ -1,4 +1,6 @@
 import { execFile } from 'node:child_process'
+import { catalog } from './public/catalog.js'
+import { readCatalog } from './server/catalog.js'
 import { createServer } from 'node:http'
 import { createRooms, RequestError } from './server/rooms.js'
 import { readFile } from 'node:fs/promises'
@@ -14,7 +16,7 @@ const types = {
   '.js': 'text/javascript',
   '.webp': 'image/webp',
 }
-export function app(lan = false, origin = '') {
+export function app(lan = false, origin = '', db = null) {
   const request = createRooms()
   const ips = () =>
     lan
@@ -56,6 +58,10 @@ export function app(lan = false, origin = '') {
         const content = await readFile(new URL('./public' + file, import.meta.url))
         res.setHeader('Content-Type', types[extname(file)])
         return res.end(content)
+      }
+      if (path === '/api/catalog') {
+        if (req.method !== 'GET') return json({}, 405)
+        return json(db ? readCatalog(db) : catalog)
       }
       if (path === '/api/network') return json({ ips: ips().map((ip) => 'http://' + ip + ':' + port) })
       const route = path.match(/^\/api\/rooms(?:\/([a-f0-9]{32}))?$/)
@@ -102,7 +108,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const origin = process.env.PUBLIC_ORIGIN || ''
   if (origin && (new URL(origin).origin !== origin || !origin.startsWith('https://') || lan))
     throw Error('需要独立的 HTTPS origin')
-  app(lan, origin)
+  let db
+  if (process.env.MENU_DB) {
+    const { DatabaseSync } = await import('node:sqlite')
+    db = new DatabaseSync(process.env.MENU_DB, { readOnly: true })
+    if (!readCatalog(db).length) throw Error('公共食库为空')
+  }
+  app(lan, origin, db)
     .listen(port, lan || process.env.CONTAINER === '1' ? '0.0.0.0' : '127.0.0.1', () => {
       console.log('吃了吗您 · ' + url + (lan ? ' （局域网共享已开启）' : '') + '\n按 Control+C 停止服务')
       launch()

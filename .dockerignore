@@ -3,3 +3,7 @@
 !server.js
 !server/
 !public/
+!db/
+db/*
+!db/build.js
+!db/schema.sql

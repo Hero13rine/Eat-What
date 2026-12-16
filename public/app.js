@@ -15,7 +15,7 @@ import {
   confirmLog,
 } from './ui.js'
 import { rank, recommend, alternatives, traits, dish } from './food.js'
-import { catalog, isBuiltin } from './catalog.js'
+import { isBuiltin } from './catalog.js'
 import { places } from './places.js'
 import { quickPlaces, preferences } from './location.js'
 import { locationDialog } from './map.js'
@@ -27,7 +27,7 @@ import { showFilter, priceSheet } from './filters.js'
 import { editPayment, historyPage, showMonth } from './history.js'
 import { exportMenu, importMenu, manageMenu } from './exchange.js'
 import { menuKey, mergeMenu } from './menu-merge.js'
-import { openProfile } from './store.js'
+import { hasProfile, openProfile, publicMenu } from './store.js'
 import { groupPage, loadRoom, stopRoom, join, roomAction } from './group.js'
 const pages = {
   home: ['House', '今天吃啥'],
@@ -35,7 +35,8 @@ const pages = {
   menu: ['BookOpen', '食库'],
   history: ['History', '干饭记录'],
 }
-const { data, save, warning } = openProfile()
+const initialMenu = publicMenu()
+const { data, save, warning } = hasProfile() ? openProfile() : openProfile(undefined, await initialMenu)
 if (warning) $('#storage-warning').textContent = warning
 let page,
   filter = {},
@@ -581,6 +582,9 @@ document.addEventListener('click', async (ev) => {
         break
       }
       case 'restore': {
+        b.disabled = true
+        const catalog = await initialMenu
+        if (!modal.open || !b.isConnected) return
         const missing = catalog.filter(
           (s) => !data.menu.some((d) => d.id === s.id || menuKey(d) === menuKey(s)),
         )

@@ -84,3 +84,18 @@ test('异常日期或重复编号不能导致记录页面崩溃或误删多条�
     assert.equal(storage.getItem('eat-what:v4'), raw)
   }
 })
+
+test('只给新用户加载公开食库，异常或重复数据回退，不能恢复本机主动删除的菜', async () => {
+  const { publicMenu } = await import('../public/store.js')
+  const { catalog } = await import('../public/catalog.js')
+  const menu = [{ ...guide[0], price: 12 }]
+  const read = (items) => publicMenu(async () => Response.json(items))
+  assert.deepEqual(await read(menu), menu)
+  for (const invalid of [[], [...menu, ...menu], [{}]]) assert.deepEqual(await read(invalid), catalog)
+  assert.deepEqual(await publicMenu(async () => Promise.reject(Error('断网'))), catalog)
+  const storage = memory()
+  const fresh = openProfile(() => storage, menu)
+  assert.deepEqual(fresh.data.menu, menu)
+  fresh.save({ menu: [] })
+  assert.deepEqual(openProfile(() => storage, menu).data.menu, [])
+})

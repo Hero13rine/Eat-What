@@ -73,3 +73,23 @@ check('SQLite 拒绝非法金额、日期、来源、标签和重复记录', (db
     assert.throws(() => tag.run(id, t))
   }
 })
+
+test('公共食库只读接口保留条目和标签顺序，排除下架菜，只使用已核价金额', { skip }, async (t) => {
+  const { build } = await import('../db/build.js')
+  const { app } = await import('../server.js')
+  const db = build()
+  const server = app(false, '', db)
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    server.close()
+    db.close()
+  })
+  const url = 'http://127.0.0.1:' + server.address().port + '/api/catalog'
+  const read = async () => (await fetch(url)).json()
+  assert.deepEqual(await read(), catalog)
+  assert.equal((await fetch(url, { method: 'POST' })).status, 405)
+  db.prepare("UPDATE offering SET status = 'retired' WHERE id = ?").run(catalog[1].id)
+  db.prepare(`INSERT INTO quote (offering_id, source_id, fen, observed_on, approved)
+    VALUES (?, 'handbook', 1290, date('now', '+8 hours'), 1)`).run(id)
+  assert.deepEqual(await read(), [{ ...catalog[0], price: 12.9 }, ...catalog.slice(2)])
+})
